@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Qube Enterprise — Select Industry</title>
+  <link rel="icon" type="image/png" href="assets/qube-mark.png" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @view-transition { navigation: auto; }
+
+    :root {
+      --bg-canvas: #EEF1F5;
+      --bg-surface: #FFFFFF;
+      --border: #D9DEE6;
+      --border-strong: #C5CCD6;
+      --text-primary: #101828;
+      --text-secondary: #475467;
+      --text-muted: #5A6577;
+      --primary: #101828;
+      --primary-hover: #1D2939;
+      --brand-crimson: #C81E2B;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.10);
+      --ico-bev-bg: #EEF2FF; --ico-bev-fg: #3730A3;
+      --ico-food-bg: #FEF3C7; --ico-food-fg: #B45309;
+      --ico-pharma-bg: #ECFDF5; --ico-pharma-fg: #047857;
+      --cur-bg: #EEF2F8; --cur-fg: #2D436E;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #111720;
+      --bg-surface: #17202C;
+      --border: #243041;
+      --border-strong: #334358;
+      --text-primary: #F1F5F9;
+      --text-secondary: #A6B4C6;
+      --text-muted: #708096;
+      --primary: #F1F5F9;
+      --primary-hover: #FFFFFF;
+      --brand-crimson: #F43F5E;
+      --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.32);
+      --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 26px rgba(0, 0, 0, 0.44);
+      --ico-bev-bg: rgba(96, 165, 250, 0.13); --ico-bev-fg: #60A5FA;
+      --ico-food-bg: rgba(251, 191, 36, 0.13); --ico-food-fg: #FBBF24;
+      --ico-pharma-bg: rgba(74, 222, 128, 0.13); --ico-pharma-fg: #4ADE80;
+      --cur-bg: rgba(96, 165, 250, 0.14); --cur-fg: #93C5FD;
+    }
+    [data-theme="dark"] body {
+      background: radial-gradient(ellipse 80% 55% at 50% 0%, #1B2738 0%, #111720 65%) fixed;
+    }
+    [data-theme="dark"] .start-btn { color: #0D1219; }
+
+    .theme-fab {
+      position: fixed; top: 18px; right: 20px; z-index: 20;
+      height: 40px; padding: 0 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow-sm); transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+    .theme-fab:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13.5px; line-height: 1.45;
+      background: var(--bg-canvas); color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; }
+
+    .picker-wrap {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 32px 20px;
+    }
+
+    .picker-inner {
+      width: 100%; max-width: 980px;
+    }
+
+    .brand-row {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      margin-bottom: 20px;
+    }
+    .brand-logo {
+      height: 58px; width: auto; display: block; object-fit: contain;
+    }
+    [data-theme="dark"] .brand-logo { filter: brightness(1.1); }
+    .brand-sub {
+      font-size: 12.5px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.01em;
+    }
+
+    .hero-head {
+      text-align: center; margin-bottom: 28px;
+    }
+    .hero-head h1 {
+      margin: 0 0 8px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .hero-head p {
+      margin: 0; font-size: 14px; color: var(--text-secondary);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .ind-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .ind-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+    .ind-card.is-current {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(45, 67, 110, 0.16), var(--shadow-md);
+    }
+
+    .ind-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .ind-ico {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ico-bev { background: var(--ico-bev-bg); color: var(--ico-bev-fg); }
+    .ico-food { background: var(--ico-food-bg); color: var(--ico-food-fg); }
+    .ico-pharma { background: var(--ico-pharma-bg); color: var(--ico-pharma-fg); }
+
+    .cur-badge {
+      padding: 4px 10px; border-radius: 99px;
+      background: var(--cur-bg); color: var(--cur-fg);
+      font-size: 11.5px; font-weight: 700;
+    }
+
+    .ind-title {
+      margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .ind-desc {
+      margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .start-btn {
+      width: 100%; min-height: 44px;
+      border: none; border-radius: 999px;
+      background: var(--primary); color: #FFF;
+      font-size: 13.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.14s ease;
+    }
+    .start-btn:hover { background: var(--primary-hover); }
+
+    .picker-foot {
+      margin-top: 24px; text-align: center;
+      font-size: 13px; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    }
+    .foot-link {
+      color: var(--primary); font-weight: 600; text-decoration: none;
+      padding: 8px 14px; border-radius: 999px;
+    }
+    .foot-link:hover { background: var(--cur-bg); }
+
+    @media (max-width: 820px) {
+      .cards-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; }
+      .hero-head h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <button type="button" class="theme-fab" id="picker-theme-btn" onclick="window.QubeTheme.toggle()" aria-label="Toggle color theme"></button>
+  <main class="picker-wrap">
+    <div class="picker-inner">
+      <div class="brand-row">
+        <img src="assets/qube-logo.png" alt="QUBE — Connect. Monitor. Optimize." class="brand-logo" />
+        <div class="brand-sub">Enterprise Core &amp; Quality Platform</div>
+      </div>
+
+      <div class="hero-head">
+        <h1>Choose an industry workspace</h1>
+      </div>
+
+      <div class="cards-grid" id="industry-cards"></div>
+
+      <div class="picker-foot" id="picker-foot"></div>
+    </div>
+  </main>
+
+  <script src="profiles/beverage.js"></script>
+  <script src="profiles/food.js"></script>
+  <script src="profiles/pharma.js"></script>
+  <script src="profiles/index.js"></script>
+  <script>
+    const INDUSTRY_ICONS = {
+      beverage: {
+        cls: 'ico-bev',
+        svg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6"/><path d="M10 2v4.5L6.5 11A4 4 0 0 0 6 13v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7a4 4 0 0 0-.5-2L14 6.5V2"/><path d="M6 15h12"/></svg>'
+      },
+      food: {
+        cls: 'ico-food',
+        svg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>'
+      },
+      pharma: {
+        cls: 'ico-pharma',
+        svg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>'
+      }
+    };
+
+    function openWorkspace(profileId) {
+      window.QubeProfiles.select(profileId);
+      window.location.href = 'Qube-Core-Redesign/index.html';
+    }
+
+    function renderPicker() {
+      const savedId = window.QubeProfiles.safeGet(window.QubeProfiles.PROFILE_KEY);
+      const profiles = window.QubeProfiles.list();
+
+      document.getElementById('industry-cards').innerHTML = profiles.map(p => {
+        const ico = INDUSTRY_ICONS[p.id] || INDUSTRY_ICONS.beverage;
+        const isCur = savedId === p.id;
+        return `
+          <section class="ind-card ${isCur ? 'is-current' : ''}">
+            <div class="ind-top">
+              <div class="ind-ico ${ico.cls}">${ico.svg}</div>
+              ${isCur ? '<span class="cur-badge">Last selected</span>' : ''}
+            </div>
+            <h2 class="ind-title">${p.label}</h2>
+            <p class="ind-desc">${p.description}</p>
+            <button type="button" class="start-btn" onclick="openWorkspace('${p.id}')">
+              <span>Open workspace</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </section>
+        `;
+      }).join('');
+
+      const foot = document.getElementById('picker-foot');
+      if (savedId && window.QUBE_PROFILES[savedId]) {
+        const cur = window.QUBE_PROFILES[savedId];
+        foot.innerHTML = `
+          <span>Currently loaded: <strong>${cur.label} (${cur.orgName})</strong></span>
+          <a class="foot-link" href="Qube-Core-Redesign/index.html">Resume Core Overview &rarr;</a>
+          <a class="foot-link" href="Qube-Quality-Redesign/index.html">Open Quality Module &rarr;</a>
+        `;
+      } else {
+        foot.innerHTML = '';
+      }
+    }
+
+    function syncPickerThemeBtn(mode) {
+      const btn = document.getElementById('picker-theme-btn');
+      if (!btn) return;
+      const isDark = mode === 'dark';
+      btn.innerHTML = isDark
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Light mode</span>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark mode</span>';
+    }
+    window.__syncQubeThemeUI = syncPickerThemeBtn;
+    syncPickerThemeBtn(window.QubeTheme ? window.QubeTheme.get() : 'light');
+
+    renderPicker();
+  </script>
+</body>
+</html>

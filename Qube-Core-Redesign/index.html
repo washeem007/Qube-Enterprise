@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Overview — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .arch-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .arch-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+    }
+    .arch-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .arch-metric { font-size: 13px; font-weight: 700; color: #2D436E; }
+    .arch-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Actionable Setup Checklist Card */
+    .checklist-card {
+      background: var(--bg-surface); border: 1px solid var(--border); border-left: 4px solid #F59E0B;
+      border-radius: 12px; box-shadow: -4px 0 14px -6px rgba(245, 158, 11, 0.3), var(--shadow-sm);
+      margin-bottom: 16px; overflow: hidden;
+    }
+    .checklist-head {
+      padding: 12px 16px; background: #FFFDF7; border-bottom: 1px solid #FDE68A;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .check-row {
+      padding: 11px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      transition: background 0.12s;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row:hover { background: var(--bg-subtle); }
+
+    .site-row {
+      padding: 13px 15px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      transition: background 0.12s;
+    }
+    .site-row:last-child { border-bottom: none; }
+    .site-row:hover { background: var(--bg-subtle); }
+
+    .readiness-item {
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .readiness-item:first-child { padding-top: 0; }
+    .readiness-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .readiness-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h1 class="page-title">Enterprise Core Overview</h1>
+            <span class="pill pill-active" id="org-platform-pill"><span class="pill-dot"></span>Platform</span>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="refreshOv()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span id="ref-time">Refresh</span>
+            </button>
+            <a href="hierarchy.html?action=add" class="btn btn-secondary">+ Add Unit</a>
+            <a href="users.html?action=add" class="btn btn-primary btn-lg">+ Add User</a>
+          </div>
+        </div>
+
+        <!-- Compact Executive Backbone (Instant "What Core Does" for First-Time Viewers) -->
+        <section class="arch-ribbon" id="core-backbone"></section>
+
+        <!-- Actionable Live Setup Checklist (One-Click Fixes for Every Gap!) -->
+        <div id="setup-checklist"></div>
+
+        <!-- Two-Column Live Enterprise Footprint & Readiness -->
+        <div class="grid-2">
+          <!-- Organisation Footprint -->
+          <section class="card" style="overflow:hidden;">
+            <div style="padding:13px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="ico-tile ico-navy" id="fp-ico" style="width:28px; height:28px;"></span>
+                <strong style="font-size:14px;">Organisation Footprint</strong>
+              </div>
+              <a href="hierarchy.html" class="btn btn-ghost btn-xs">Open Hierarchy &rarr;</a>
+            </div>
+            <div id="site-footprint"></div>
+          </section>
+
+          <!-- Master Data Readiness + Connected Modules -->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <section class="card" style="padding:16px 18px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                <strong style="font-size:14px;">Master Data Readiness</strong>
+              </div>
+              <div id="readiness-bars"></div>
+            </section>
+
+            <section class="vcard vcard-green clickable" onclick="window.location.href='../Qube-Quality-Redesign/index.html'">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <span class="ico-tile ico-green" id="mod-live-ico"></span>
+                  <div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <strong style="font-size:14.5px;">Quality Management</strong>
+                      <span class="pill pill-active"><span class="pill-dot"></span>Active</span>
+                    </div>
+                    <div class="cell-sub" id="mod-live-sub" style="margin-top:2px;">Connected to sites &amp; master catalogues</div>
+                  </div>
+                </div>
+                <span class="btn btn-primary btn-sm">Open Quality &nearr;</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('overview', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'Overview' }]);
+    document.getElementById('org-platform-pill').innerHTML = `<span class="pill-dot"></span>${getActiveOrgName()}`;
+
+    document.getElementById('fp-ico').innerHTML = ICONS.factory;
+    document.getElementById('mod-live-ico').innerHTML = ICONS.shieldCheck;
+
+    function renderOverview() {
+      const s = getState();
+      const subOrgs = s.units.filter(u => u.type === 'Sub-organisation');
+      const leafUnits = s.units.filter(u => u.type === 'Unit');
+      const dProds = s.products.filter(p => p.status === 'Draft');
+      const dParams = s.parameters.filter(p => p.status === 'Draft');
+
+      const actUsers = s.users.filter(u => u.status === 'Active').length;
+      const actProds = s.products.filter(p => p.status === 'Active').length;
+      const totalVars = s.products.reduce((n, p) => n + p.variants.length, 0);
+      const actParams = s.parameters.filter(p => p.status === 'Active').length;
+      const qualSubs = subOrgs.filter(u => getEffectiveModules(s, u.id).effective.includes('quality')).length;
+
+      // 1. Compact Platform Backbone
+      document.getElementById('core-backbone').innerHTML = `
+        <div class="arch-head">
+          <strong style="font-size:14px;">Overview</strong>
+        </div>
+        <div class="arch-grid">
+          <a href="hierarchy.html" class="arch-step vcard-blue" style="border-radius:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="ico-tile ico-navy" style="width:30px; height:30px;">${ICONS.hierarchy}</span>
+              <span class="arch-num">01</span>
+            </div>
+            <div class="arch-title">Organisation Tree</div>
+            <div class="arch-metric tabular-nums">${subOrgs.length} Sites &middot; ${leafUnits.length} Units</div>
+            <div class="arch-sub">Inheritance &amp; site structure</div>
+          </a>
+
+          <a href="users.html" class="arch-step vcard-purple" style="border-radius:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="ico-tile ico-purple" style="width:30px; height:30px;">${ICONS.users}</span>
+              <span class="arch-num">02</span>
+            </div>
+            <div class="arch-title">People &amp; Roles</div>
+            <div class="arch-metric tabular-nums">${actUsers} Active &middot; ${s.roles.length} Roles</div>
+            <div class="arch-sub">Unit-scoped governance</div>
+          </a>
+
+          <a href="products.html" class="arch-step vcard-amber" style="border-radius:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="ico-tile ico-amber" style="width:30px; height:30px;">${ICONS.products}</span>
+              <span class="arch-num">03</span>
+            </div>
+            <div class="arch-title">Master Catalogues</div>
+            <div class="arch-metric tabular-nums">${actProds} Products &middot; ${actParams} Params</div>
+            <div class="arch-sub">${totalVars} variants &amp; limit grids</div>
+          </a>
+
+          <a href="modules.html" class="arch-step vcard-green" style="border-radius:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="ico-tile ico-green" style="width:30px; height:30px;">${ICONS.modules}</span>
+              <span class="arch-num">04</span>
+            </div>
+            <div class="arch-title">Site Modules</div>
+            <div class="arch-metric tabular-nums">Quality on ${qualSubs}/${subOrgs.length} Sites</div>
+            <div class="arch-sub">${s.modules.length - 1} suite add-ons ready</div>
+          </a>
+        </div>
+      `;
+
+      // 2. Live Actionable Setup Checklist (One-click fix per gap!)
+      const checkItems = [];
+      s.units.forEach(u => {
+        const gaps = getUnitGaps(s, u.id);
+        if (gaps.length) {
+          checkItems.push({
+            title: `${u.name} (${u.type})`,
+            detail: gaps.map(g => g.label).join(' · '),
+            cta: `Fix ${gaps[0].key === 'status' ? 'Unit' : gaps[0].key}`,
+            href: `hierarchy.html?unit=${u.id}&tab=${gaps[0].tab}`
+          });
+        }
+      });
+      if (dProds.length) {
+        checkItems.push({
+          title: `${dProds.length} Draft Product${dProds.length === 1 ? '' : 's'} not live`,
+          detail: dProds.slice(0, 3).map(p => p.name).join(', ') + (dProds.length > 3 ? ` +${dProds.length - 3} more` : ''),
+          cta: 'Review Drafts',
+          href: 'products.html?status=Draft'
+        });
+      }
+      if (dParams.length) {
+        checkItems.push({
+          title: `${dParams.length} Draft Parameter${dParams.length === 1 ? '' : 's'} pending activation`,
+          detail: 'Pending activation',
+          cta: 'Bulk Activate',
+          href: 'parameters.html?status=Draft'
+        });
+      }
+
+      document.getElementById('setup-checklist').innerHTML = checkItems.length ? `
+        <section class="checklist-card">
+          <div class="checklist-head">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:13.5px; color:var(--status-draft-text);">Setup Checklist</strong>
+              <span class="pill pill-draft tabular-nums">${checkItems.length} item${checkItems.length === 1 ? '' : 's'} need attention</span>
+            </div>
+            <a href="hierarchy.html" class="btn btn-secondary btn-xs">Open Hierarchy &rarr;</a>
+          </div>
+          <div>
+            ${checkItems.map(it => `
+              <div class="check-row">
+                <div>
+                  <strong style="font-size:13px;">${it.title}</strong>
+                  <div class="cell-sub" style="margin-top:2px;">${it.detail}</div>
+                </div>
+                <a href="${it.href}" class="btn btn-primary btn-xs">${it.cta} &rarr;</a>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : `
+        <div class="vcard vcard-green" style="margin-bottom:16px; flex-direction:row; align-items:center; justify-content:space-between;">
+          <strong style="color:var(--status-active-text);">&#10003; All sites, products, parameters, and modules are fully configured.</strong>
+          <a href="hierarchy.html" class="btn btn-secondary btn-xs">View Tree</a>
+        </div>
+      `;
+
+      // 3. Organisation Sites Footprint
+      document.getElementById('site-footprint').innerHTML = subOrgs.map(site => {
+        const children = getDescendants(s, site.id);
+        const effP = getEffectiveProducts(s, site.id);
+        const effU = getEffectiveUsers(s, site.id);
+        const hasQual = getEffectiveModules(s, site.id).effective.includes('quality');
+        const gaps = getUnitGaps(s, site.id);
+        return `
+          <div class="site-row">
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="font-size:14px;">${site.name}</strong>
+                ${statusPill(site.status)}
+                ${hasQual ? `<span class="tag tag-suborg">Quality</span>` : ''}
+                ${gaps.length ? `<span class="why-pill" style="font-size:10.5px;">${gaps.length} gaps</span>` : ''}
+              </div>
+              <div class="cell-sub" style="margin-top:4px;">
+                ${children.length} units &middot; ${effU.effective.length} people &middot; ${effP.effective.length} products
+              </div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:7px;">
+                ${children.slice(0, 4).map(c => `<a href="hierarchy.html?unit=${c.id}" class="tag">${c.name}</a>`).join('')}
+                ${children.length > 4 ? `<span class="tag">+${children.length - 4} more</span>` : ''}
+              </div>
+            </div>
+            <a href="hierarchy.html?unit=${site.id}" class="btn btn-secondary btn-xs">Workspace &rarr;</a>
+          </div>
+        `;
+      }).join('');
+
+      // 4. Platform Readiness Meters
+      const paramPct = s.parameters.length ? Math.round((actParams / s.parameters.length) * 100) : 100;
+      const prodPct = s.products.length ? Math.round((actProds / s.products.length) * 100) : 100;
+      const usrPct = s.users.length ? Math.round((actUsers / s.users.length) * 100) : 100;
+
+      document.getElementById('readiness-bars').innerHTML = `
+        <div class="readiness-item">
+          <div class="readiness-top">
+            <a href="parameters.html" style="font-weight:600;">Active Parameters</a>
+            <span class="tabular-nums"><strong>${actParams}/${s.parameters.length}</strong> <span class="cell-sub">(${paramPct}%)</span></span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" style="width:${paramPct}%;"></div></div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-top">
+            <a href="products.html" style="font-weight:600;">Active Products (${totalVars} Variants)</a>
+            <span class="tabular-nums"><strong>${actProds}/${s.products.length}</strong> <span class="cell-sub">(${prodPct}%)</span></span>
+          </div>
+          <div class="meter-track"><div class="meter-fill meter-fill-navy" style="width:${prodPct}%;"></div></div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-top">
+            <a href="users.html" style="font-weight:600;">Active Workforce Accounts</a>
+            <span class="tabular-nums"><strong>${actUsers}/${s.users.length}</strong> <span class="cell-sub">(${s.roles.length} roles)</span></span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" style="width:${usrPct}%;"></div></div>
+        </div>
+      `;
+
+      document.getElementById('mod-live-sub').textContent = `Enabled on ${qualSubs} of ${subOrgs.length} sites · ${s.modules.length - 1} add-on modules available`;
+    }
+
+    function refreshOv() {
+      document.getElementById('ref-time').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      renderOverview(); showToast('Overview synced');
+    }
+    renderOverview();
+  </script>
+</body>
+</html>

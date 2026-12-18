@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Reports — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .rep-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .rep-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+
+    .cert-sheet {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 18px 20px;
+      background: #FFF;
+    }
+
+    .cert-test-row {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .cert-test-head {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+    }
+
+    .cert-test-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: #FAFBFC;
+      padding: 10px 14px;
+    }
+
+    .cert-test-drawer.open {
+      display: block;
+    }
+
+    .cert-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #FFF;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .cert-tbl td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cert-tbl tr:last-child td {
+      border-bottom: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Reports</h1>
+          <div class="page-actions">
+            <button id="btn-new-cfg" class="btn btn-primary btn-lg" type="button" style="display:none;"
+              onclick="openCfgModal()">+ New Template</button>
+          </div>
+        </div>
+
+        <div class="page-tabs">
+          <button id="rp-view" class="page-tab active" type="button" onclick="setRpTab('view')"><span>Compliance
+              Reports</span><span class="tab-cnt" id="cnt-view">0</span></button>
+          <button id="rp-cfg" class="page-tab" type="button" onclick="setRpTab('cfg')"><span>Report
+              Templates</span><span class="tab-cnt" id="cnt-cfg">0</span></button>
+        </div>
+
+        <div
+          style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="rp-search" placeholder="Search reports or batch..." oninput="rpPage=1; renderReports()" />
+            </div>
+            <select class="filter-select" id="rp-unit" onchange="rpPage=1; renderReports()">
+              <option value="all">All units</option>
+            </select>
+          </div>
+          <div class="segmented" id="rp-view-switch">
+            <button id="rp-m-cards" class="active" type="button" onclick="setRpMode('cards')">Cards</button>
+            <button id="rp-m-table" type="button" onclick="setRpMode('table')">Table</button>
+          </div>
+        </div>
+
+        <div id="rp-cards-wrap"></div>
+
+        <div class="card" id="rp-table-card" style="display:none;">
+          <div class="table-wrap" id="rp-table-wrap"></div>
+          <div class="table-footer" id="rp-pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- New Report Template Modal -->
+  <div class="overlay" id="cfg-overlay" onclick="if(event.target===this) closeOverlay('cfg-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">New Report Template</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('cfg-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Template Name<span class="req">*</span></label><input
+            class="form-input" id="rc-name" placeholder="e.g. Shift Compliance PDF" /></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Test Group</label><select class="form-select"
+              id="rc-group"></select></div>
+          <div class="form-group"><label class="form-label">Classification</label><select class="form-select"
+              id="rc-cls">
+              <option>Internal</option>
+              <option>Confidential</option>
+              <option>External / Audit</option>
+            </select></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('cfg-overlay')">Cancel</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button"
+            onclick="saveCfg()">Create</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clean Compliance Certificate Preview Modal -->
+  <div class="overlay" id="pdf-overlay" onclick="if(event.target===this) closeOverlay('pdf-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pdf-title">Compliance Report</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('pdf-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="pdf-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('pdf-overlay')">Close</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button"
+            onclick="showToast('Downloading PDF report...'); closeOverlay('pdf-overlay')">Download PDF &darr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('reports', [{ label: 'Quality', href: 'index.html' }, { label: 'Reports' }]);
+
+    let rpTab = 'view', rpMode = 'cards', rpPage = 1, rpSize = 10;
+
+    function initRp() {
+      const s = getQState();
+      const uf = document.getElementById('rp-unit');
+      uf.innerHTML = `<option value="all">All units</option>` + s.units.map(u => `<option value="${u.id}">${u.name} (${u.parent})</option>`).join('');
+      if (s.unitScope !== 'all') uf.value = s.unitScope;
+      document.getElementById('rc-group').innerHTML = s.testGroups.map(g => `<option>${g.name}</option>`).join('');
+    }
+
+    function setRpTab(t) {
+      rpTab = t; rpPage = 1;
+      document.getElementById('rp-view').classList.toggle('active', t === 'view');
+      document.getElementById('rp-cfg').classList.toggle('active', t === 'cfg');
+      document.getElementById('btn-new-cfg').style.display = t === 'cfg' ? '' : 'none';
+      document.getElementById('rp-unit').style.display = t === 'view' ? '' : 'none';
+      renderReports();
+    }
+
+    function setRpMode(m) {
+      rpMode = m;
+      document.getElementById('rp-m-cards').classList.toggle('active', m === 'cards');
+      document.getElementById('rp-m-table').classList.toggle('active', m === 'table');
+      renderReports();
+    }
+
+    function renderReports() {
+      const s = getQState();
+      const q = (document.getElementById('rp-search').value || '').toLowerCase();
+      const uf = document.getElementById('rp-unit').value;
+
+      const allApproved = s.instances.filter(i => i.status === 'Approved');
+      document.getElementById('cnt-view').textContent = allApproved.length;
+      document.getElementById('cnt-cfg').textContent = s.reportConfigs.length;
+
+      const cardsWrap = document.getElementById('rp-cards-wrap');
+      const tableCard = document.getElementById('rp-table-card');
+      cardsWrap.style.display = rpMode === 'cards' ? '' : 'none';
+      tableCard.style.display = rpMode === 'table' ? '' : 'none';
+
+      if (rpTab === 'view') {
+        const approved = allApproved.filter(i => (uf === 'all' || i.unitId === uf) && (!q || i.groupName.toLowerCase().includes(q) || (i.batchId || '').toLowerCase().includes(q)));
+
+        if (rpMode === 'cards') {
+          cardsWrap.className = 'vcard-grid';
+          cardsWrap.innerHTML = approved.length ? approved.map(i => {
+            const u = getQUnit(s, i.unitId);
+            const sum = getInstanceAuditSummary(s, i);
+
+            return `
+              <div class="vcard vcard-green clickable" onclick="openPdfPreview('${i.id}')">
+                <div class="rep-top">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="font-size:15px;">${i.groupName}</strong>
+                      ${qStatusPill('Approved')}
+                    </div>
+                    <div class="cell-sub" style="margin-top:4px;">${u.name} · ${i.date} · ${i.shift.split(' (')[0]}</div>
+                  </div>
+                  ${i.batchId ? `<span class="tag mono-id" style="font-size:12px;">${i.batchId}</span>` : ''}
+                </div>
+
+                ${renderHealthStrip(sum, 'rep-oos-' + i.id)}
+
+                <div class="rep-foot" onclick="event.stopPropagation()">
+                  <span class="cell-sub">${sum.completedTests} tests · Signed off · By ${i.submittedBy}</span>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="btn btn-secondary btn-sm" type="button" onclick="openPdfPreview('${i.id}')">Preview</button>
+                    <button class="btn btn-primary btn-sm" type="button" onclick="showToast('Downloading PDF for ${i.date}...')">PDF &darr;</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="card" style="grid-column:1/-1; padding:36px; text-align:center; color:var(--text-muted);">No approved compliance reports yet</div>`;
+        } else {
+          const pg = paginate(approved, rpPage, rpSize); rpPage = pg.page;
+          document.getElementById('rp-table-wrap').innerHTML = `
+            <table class="data-table">
+              <thead><tr><th>Report / Test Group</th><th>Unit</th><th>Batch</th><th>Date &amp; Shift</th><th>Result</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody>
+                ${pg.items.map(i => {
+            const u = getQUnit(s, i.unitId);
+            const sum = getInstanceAuditSummary(s, i);
+            return `<tr class="clickable-row" onclick="openPdfPreview('${i.id}')">
+                    <td class="cell-primary">${i.groupName}</td>
+                    <td><span class="tag">${u.name}</span></td>
+                    <td class="mono-id" style="font-size:12.5px;">${i.batchId || '—'}</td>
+                    <td><div>${i.date}</div><div class="cell-sub">${i.shift.split(' (')[0]}</div></td>
+                    <td>${sum.oosCount ? `<span class="pill pill-draft">${sum.oosCount} Flagged</span>` : `<span class="pill pill-active">${sum.passPct}% Passed</span>`}</td>
+                    <td style="text-align:right;" onclick="event.stopPropagation()">
+                      <button class="btn btn-secondary btn-xs" type="button" onclick="openPdfPreview('${i.id}')">Preview</button>
+                      <button class="btn btn-primary btn-xs" type="button" onclick="showToast('Downloading PDF...')">PDF</button>
+                    </td>
+                  </tr>`;
+          }).join('') || `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">No approved reports yet</td></tr>`}
+              </tbody>
+            </table>`;
+          document.getElementById('rp-pager').innerHTML = renderPagerHtml(pg, rpSize, 'goRpPage', 'setRpSize');
+        }
+      } else {
+        const cfgs = s.reportConfigs.filter(c => !q || c.name.toLowerCase().includes(q) || c.groupName.toLowerCase().includes(q));
+        if (rpMode === 'cards') {
+          cardsWrap.className = 'vcard-grid-3';
+          const clsStyle = { 'Internal': 'pill-inactive', 'Confidential': 'pill-draft', 'External / Audit': 'pill-info' };
+          cardsWrap.innerHTML = cfgs.length ? cfgs.map(c => `
+            <div class="vcard vcard-blue">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span class="pill ${clsStyle[c.classification] || 'pill-inactive'}"><span class="pill-dot"></span>${c.classification}</span>
+                <span class="tag tabular-nums">${c.items} sections</span>
+              </div>
+              <strong style="font-size:14.5px;">${c.name}</strong>
+              <div><span class="tag">${c.groupName}</span></div>
+              <div class="rep-foot">
+                <span class="cell-sub">${c.updatedBy} · ${c.updatedAt}</span>
+                <button class="btn btn-secondary btn-xs" type="button" onclick="showToast('Template ready: ${c.name}')">Use</button>
+              </div>
+            </div>
+          `).join('') : `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No report templates</div>`;
+        } else {
+          const pg = paginate(cfgs, rpPage, rpSize); rpPage = pg.page;
+          document.getElementById('rp-table-wrap').innerHTML = `
+            <table class="data-table">
+              <thead><tr><th>Template</th><th>Test Group</th><th>Sections</th><th>Classification</th><th>Last Saved</th></tr></thead>
+              <tbody>
+                ${pg.items.map(c => `<tr>
+                  <td class="cell-primary">${c.name}</td>
+                  <td>${c.groupName}</td>
+                  <td class="tabular-nums">${c.items}</td>
+                  <td><span class="tag">${c.classification}</span></td>
+                  <td><div>${c.updatedBy}</div><div class="cell-sub">${c.updatedAt}</div></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>`;
+          document.getElementById('rp-pager').innerHTML = renderPagerHtml(pg, rpSize, 'goRpPage', 'setRpSize');
+        }
+      }
+    }
+    function goRpPage(n) { rpPage = n; renderReports(); }
+    function setRpSize(n) { rpSize = n; rpPage = 1; renderReports(); }
+
+    function openPdfPreview(id) {
+      const s = getQState(); const inst = s.instances.find(x => x.id === id); const u = getQUnit(s, inst.unitId);
+      const sum = getInstanceAuditSummary(s, inst);
+      const grp = s.testGroups.find(g => g.id === inst.groupId);
+      const tids = grp ? grp.testIds : Object.keys(inst.executions || {});
+
+      const testRows = tids.map((tid, idx) => {
+        const t = s.tests.find(x => x.id === tid); if (!t) return '';
+        const runs = (inst.executions || {})[tid] || [];
+        const drawerId = 'cert-t-' + idx;
+        const rowsHtml = runs.flatMap(r => (t.params || []).flatMap(p => {
+          const v = (r.values || {})[p.id];
+          if (p.type === 'Numeric') {
+            const arr = Array.isArray(v) ? v : [v];
+            return arr.filter(x => x !== '' && x != null).map((x, si) => {
+              const n = Number(x); const oos = (p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl);
+              return `<tr><td style="font-weight:600;">${arr.length > 1 ? p.name + ' (S' + (si + 1) + ')' : p.name}</td><td>${renderToleranceGauge(n, p.lsl, p.usl, p.unit)}</td><td class="tabular-nums" style="text-align:right; font-weight:700; color:${oos ? 'var(--status-danger-text)' : 'inherit'};">${n} ${p.unit}</td></tr>`;
+            });
+          }
+          if (isYesNoParam(p) && v) {
+            const neg = isYesNoFlagged(v);
+            return [`<tr style="${neg ? 'background:var(--status-danger-bg);' : ''}"><td style="font-weight:600;">${p.name}</td><td class="cell-sub">Yes/No</td><td style="text-align:right; font-weight:700; color:${neg ? 'var(--status-danger-text)' : 'var(--status-active-text)'};">${v}${neg ? ' (Flagged)' : ''}</td></tr>`];
+          }
+          if ((p.type === 'Image' || p.type === 'Image / File') && v) return [`<tr><td style="font-weight:600;">${p.name}</td><td class="cell-sub">Image</td><td style="text-align:right; font-weight:600;">${v}</td></tr>`];
+          if (p.type === 'Select' && v) return [`<tr><td style="font-weight:600;">${p.name}</td><td class="cell-sub">Selection</td><td style="text-align:right; font-weight:600;">${v}</td></tr>`];
+          return [];
+        })).join('');
+
+        return `
+          <div class="cert-test-row">
+            <div class="cert-test-head">
+              <div>
+                <strong style="font-size:13.5px;">${t.name}</strong>
+                <span class="cell-sub"> · ${runs.length} ${runs.length === 1 ? 'entry' : 'entries'}</span>
+              </div>
+              <button type="button" class="reveal-btn" onclick="toggleDrawer(this, '${drawerId}')">
+                <span class="caret">&#9656;</span><span>Full Test</span>
+              </button>
+            </div>
+            <div class="cert-test-drawer" id="${drawerId}">
+              <table class="cert-tbl"><tbody>${rowsHtml || `<tr><td class="cell-sub">No readings</td></tr>`}</tbody></table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('pdf-title').textContent = `${inst.groupName} — ${inst.date}`;
+      document.getElementById('pdf-body').innerHTML = `
+        <div class="cert-sheet">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
+            <div>
+              <img src="../assets/qube-logo.png" alt="QUBE" style="height:26px; width:auto; display:block; margin-bottom:6px;" />
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Qube Quality Report</div>
+              <strong style="font-size:16.5px;">${inst.groupName}</strong>
+              <div class="cell-sub" style="margin-top:3px;">${u.name} · ${inst.date} · ${inst.shift} · Batch <strong class="mono-id" style="font-size:12px;">${inst.batchId || '—'}</strong></div>
+            </div>
+            ${qStatusPill('Approved')}
+          </div>
+
+          <div style="margin-bottom:14px;">${renderHealthStrip(sum, 'cert-oos-' + inst.id)}</div>
+          <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">Included Tests (${tids.length})</div>
+          ${testRows}
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:12px; color:var(--text-secondary);">
+            Submitted by <strong>${inst.submittedBy}</strong> · Sign-off note: <strong>${inst.reviewerNote || 'Verified'}</strong>
+          </div>
+        </div>
+      `;
+      openOverlay('pdf-overlay');
+    }
+
+    function openCfgModal() { document.getElementById('rc-name').value = ''; openOverlay('cfg-overlay'); setTimeout(() => document.getElementById('rc-name').focus(), 40); }
+    function saveCfg() {
+      const name = document.getElementById('rc-name').value.trim(); if (!name) { showToast('Enter template name'); return; }
+      const s = getQState();
+      s.reportConfigs.unshift({ id: 'rc-' + Date.now(), name, groupName: document.getElementById('rc-group').value, items: 6, classification: document.getElementById('rc-cls').value, updatedBy: getQActors().currentUser, updatedAt: window.QubeDates.todayFull() });
+      saveQState(s); closeOverlay('cfg-overlay'); showToast('Report template created'); renderReports();
+    }
+
+    initRp(); renderReports();
+  </script>
+</body>
+
+</html>

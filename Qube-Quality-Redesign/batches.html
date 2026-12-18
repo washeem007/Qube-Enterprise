@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Batches — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .batch-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .bm-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .bm-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .batch-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Batches</h1>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-lg" type="button" onclick="openStartBatch()">+ Start Batch</button>
+          </div>
+        </div>
+
+        <div class="page-tabs">
+          <button id="b-act" class="page-tab active" type="button" onclick="setBTab('Active')">
+            <span class="tab-dot-live"></span><span>Active</span><span class="tab-cnt tabular-nums" id="cnt-ba">0</span>
+          </button>
+          <button id="b-fin" class="page-tab" type="button" onclick="setBTab('Finished')">
+            <span>Finished</span><span class="tab-cnt tabular-nums" id="cnt-bf">0</span>
+          </button>
+        </div>
+
+        <div
+          style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div class="toolbar-left">
+            <div class="search-box" style="max-width:290px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="b-search" placeholder="Scan or search Batch ID..." oninput="bPage=1; renderBatches()" />
+            </div>
+            <select class="filter-select" id="b-unit" onchange="bPage=1; renderBatches()">
+              <option value="all">All units</option>
+            </select>
+          </div>
+          <div class="segmented">
+            <button id="b-v-cards" class="active" type="button" onclick="setBView('cards')">Cards</button>
+            <button id="b-v-table" type="button" onclick="setBView('table')">Table</button>
+          </div>
+        </div>
+
+        <div id="batch-cards"></div>
+
+        <div class="card" id="batch-table-card" style="display:none;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Batch ID</th>
+                  <th>Unit</th>
+                  <th>Product &amp; Variant</th>
+                  <th>Started</th>
+                  <th>Result</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="batch-pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Start Batch Pop-Up Modal -->
+  <div class="overlay" id="start-batch-overlay" onclick="if(event.target===this) closeOverlay('start-batch-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Start Batch</h2><button class="icon-btn" type="button"
+          onclick="closeOverlay('start-batch-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Batch ID<span class="req">*</span></label><input
+              class="form-input mono-id" style="font-size:13.5px;" id="sb-id" /></div>
+          <div class="form-group"><label class="form-label">Unit<span class="req">*</span></label><select
+              class="form-select" id="sb-unit"></select></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Product<span class="req">*</span></label><select
+              class="form-select" id="sb-prod" onchange="syncBVar()"></select></div>
+          <div class="form-group"><label class="form-label">Variant</label><select class="form-select"
+              id="sb-var"></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="sb-notes"
+            placeholder="Optional" /></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('start-batch-overlay')">Cancel</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitStartBatch()">Start
+            Batch</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('batches', [{ label: 'Quality', href: 'index.html' }, { label: 'Batches' }]);
+
+    let bTab = 'Active', bView = 'cards', bPage = 1, bSize = 10;
+
+    function initB() {
+      const s = getQState();
+      const uf = document.getElementById('b-unit');
+      uf.innerHTML = `<option value="all">All units</option>` + s.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      if (s.unitScope !== 'all') uf.value = s.unitScope;
+      document.getElementById('sb-unit').innerHTML = s.units.map(u => `<option value="${u.id}">${u.name} — ${u.parent}</option>`).join('');
+      document.getElementById('sb-prod').innerHTML = s.products.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+      syncBVar();
+    }
+    function syncBVar() {
+      const s = getQState(); const p = s.products.find(x => x.name === document.getElementById('sb-prod').value);
+      document.getElementById('sb-var').innerHTML = (p ? p.variants : []).map(v => `<option>${v}</option>`).join('');
+    }
+    function setBTab(t) {
+      bTab = t; bPage = 1;
+      document.getElementById('b-act').classList.toggle('active', t === 'Active');
+      document.getElementById('b-fin').classList.toggle('active', t === 'Finished');
+      renderBatches();
+    }
+    function setBView(v) {
+      bView = v;
+      document.getElementById('b-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('b-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('batch-cards').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('batch-table-card').style.display = v === 'table' ? '' : 'none';
+      renderBatches();
+    }
+
+    function renderBatches() {
+      const s = getQState();
+      const q = (document.getElementById('b-search').value || '').toLowerCase();
+      const uf = document.getElementById('b-unit').value;
+      const scoped = s.batches.filter(b => (uf === 'all' || b.unitId === uf) && (!q || b.id.toLowerCase().includes(q) || b.product.toLowerCase().includes(q) || b.variant.toLowerCase().includes(q)));
+      document.getElementById('cnt-ba').textContent = scoped.filter(b => b.status === 'Active').length;
+      document.getElementById('cnt-bf').textContent = scoped.filter(b => b.status === 'Finished').length;
+
+      const list = scoped.filter(b => b.status === bTab);
+      if (bView === 'cards') {
+        document.getElementById('batch-cards').innerHTML = list.length ? `<div class="vcard-grid">${list.map(b => {
+          const u = getQUnit(s, b.unitId);
+          const linkedInst = s.instances.find(i => i.batchId === b.id);
+          const sum = linkedInst ? getInstanceAuditSummary(s, linkedInst) : null;
+          const borderCls = b.status === 'Active' ? (sum && sum.oosCount ? 'vcard-red' : 'vcard-green') : '';
+
+          return `
+            <div class="vcard ${borderCls}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M21 5v14"/></svg>
+                    <span class="mono-id" style="font-size:15.5px;">${b.id}</span>
+                  </div>
+                  <div class="cell-sub" style="margin-top:2px;">${u.name} · ${b.startedBy}</div>
+                </div>
+                ${qStatusPill(b.status)}
+              </div>
+
+              <div class="batch-meta-grid">
+                <div>
+                  <div class="bm-lbl">Product</div>
+                  <div class="bm-val">${b.variant}</div>
+                </div>
+                <div>
+                  <div class="bm-lbl">${b.finished ? 'Window' : 'Started'}</div>
+                  <div class="bm-val tabular-nums">${b.started}${b.finished ? ' → ' + b.finished.split(', ')[1] : ''}</div>
+                </div>
+              </div>
+
+              ${sum
+              ? renderHealthStrip(sum, 'bt-oos-' + b.id)
+              : `<div class="health-row"><div class="health-meta"><span class="cell-sub">No checks linked yet</span></div><div class="health-track"></div></div>`}
+
+              <div class="batch-foot">
+                ${linkedInst ? `<a href="execution.html?inst=${linkedInst.id}" class="btn btn-secondary btn-sm">View Tests &rarr;</a>` : `<span class="cell-sub">${b.notes || 'Ready for checks'}</span>`}
+                ${b.status === 'Active' ? `<button class="btn btn-primary btn-sm" type="button" onclick="finishBatch('${b.id}')">Finish Batch</button>` : `<span class="cell-sub">Closed ${b.finished || ''}</span>`}
+              </div>
+            </div>
+          `;
+        }).join('')}</div>` : `<div class="card" style="padding:36px; text-align:center; color:var(--text-muted);">No ${bTab.toLowerCase()} batches</div>`;
+      } else {
+        const pg = paginate(list, bPage, bSize); bPage = pg.page;
+        document.getElementById('batch-tbody').innerHTML = pg.items.map(b => {
+          const u = getQUnit(s, b.unitId);
+          const linkedInst = s.instances.find(i => i.batchId === b.id);
+          const sum = linkedInst ? getInstanceAuditSummary(s, linkedInst) : null;
+          return `
+            <tr>
+              <td class="mono-id">${b.id}</td>
+              <td><span class="tag">${u.name}</span></td>
+              <td><div class="cell-primary">${b.product}</div><div class="cell-sub">${b.variant}</div></td>
+              <td class="tabular-nums">${b.started}</td>
+              <td>${sum ? (sum.oosCount ? `<span class="pill pill-danger">${sum.oosCount} Flagged</span>` : `<span class="pill pill-active">${sum.passPct}% Passed</span>`) : `<span class="cell-sub">—</span>`}</td>
+              <td style="text-align:right;">
+                ${b.status === 'Active' ? `<button class="btn btn-primary btn-xs" type="button" onclick="finishBatch('${b.id}')">Finish</button>` : `<span class="cell-sub">${b.finished || ''}</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">No batches</td></tr>`;
+        document.getElementById('batch-pager').innerHTML = renderPagerHtml(pg, bSize, 'goBPage', 'setBSize');
+      }
+    }
+    function goBPage(n) { bPage = n; renderBatches(); }
+    function setBSize(n) { bSize = n; bPage = 1; renderBatches(); }
+
+    function openStartBatch() {
+      document.getElementById('sb-id').value = 'B-2026-' + Math.floor(415 + Math.random() * 80);
+      document.getElementById('sb-notes').value = '';
+      openOverlay('start-batch-overlay');
+    }
+    function commitStartBatch() {
+      const id = document.getElementById('sb-id').value.trim(); if (!id) { showToast('Enter Batch ID'); return; }
+      const s = getQState();
+      s.batches.unshift({
+        id, unitId: document.getElementById('sb-unit').value,
+        product: document.getElementById('sb-prod').value, variant: document.getElementById('sb-var').value,
+        started: window.QubeDates.nowShort(),
+        startedBy: getQActors().tester, finished: null, status: 'Active', notes: document.getElementById('sb-notes').value.trim()
+      });
+      saveQState(s); closeOverlay('start-batch-overlay'); showToast(`Batch ${id} started`); renderBatches();
+    }
+    function finishBatch(id) {
+      const s = getQState(); const b = s.batches.find(x => x.id === id);
+      b.status = 'Finished'; b.finished = window.QubeDates.nowShort();
+      saveQState(s); showToast(`Batch ${id} finished`); renderBatches();
+    }
+
+    initB(); renderBatches();
+  </script>
+</body>
+
+</html>

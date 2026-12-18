@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Test Execution — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    /* Visual Live Shift Cards */
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .shift-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.14s, box-shadow 0.14s, transform 0.12s;
+    }
+
+    .shift-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .shift-card-live {
+      border-left: 4px solid #10B981;
+    }
+
+    .shift-card-oos {
+      border-left: 4px solid #EF4444;
+    }
+
+    .shift-progress-track {
+      height: 6px;
+      border-radius: 99px;
+      background: #E2E8F0;
+      overflow: hidden;
+    }
+
+    .shift-progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: #10B981;
+      transition: width 0.2s;
+    }
+
+    /* Clean Unified Header Card (matches tests.html) */
+    .hub-header {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .hub-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .back-sq {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-sq:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .hub-ctx {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      align-items: center;
+    }
+
+    /* Test Lanes (Multi-Run Timeline per Sub-Test) */
+    .test-lane {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lane-head {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lane-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #EEF2F8;
+      color: #2D436E;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rounds-strip {
+      padding: 12px 18px;
+      background: #FAFBFC;
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      align-items: stretch;
+    }
+
+    .round-card {
+      min-width: 190px;
+      max-width: 220px;
+      flex-shrink: 0;
+      background: #FFF;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+
+    .round-card:hover {
+      border-color: #2D436E;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .round-card.in-prog {
+      border-color: #3B82F6;
+      background: #F8FBFF;
+    }
+
+    .round-card.has-oos {
+      border-color: #FCA5A5;
+      background: #FFFDFD;
+    }
+
+    .round-metric {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .round-metric.oos {
+      color: #DC2626;
+    }
+
+    .round-metric.ok {
+      color: #059669;
+    }
+
+    /* ======================================================================
+       Zero-Friction Guided Inspection Sheet (Replaces Clunky Spreadsheet!)
+       ====================================================================== */
+    .sheet-wrap {
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      padding-bottom: 92px;
+    }
+
+    .sheet-summary-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      margin: -6px 0 14px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .sheet-summary-strip .sum-sep {
+      color: var(--text-muted);
+    }
+
+    .sheet-summary-strip .sum-ok {
+      color: var(--status-active-text);
+      font-weight: 600;
+    }
+
+    .sheet-summary-strip .sum-flag {
+      color: var(--status-danger-text);
+      font-weight: 600;
+    }
+
+    .sheet-aside {
+      display: none;
+    }
+
+    @media (min-width: 1200px) {
+      .sheet-wrap {
+        max-width: 1204px;
+      }
+
+      .sheet-summary-strip {
+        display: none;
+      }
+
+      .sheet-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 920px) 260px;
+        gap: 24px;
+        align-items: start;
+      }
+
+      .sheet-aside {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: sticky;
+        top: 138px;
+      }
+
+      .sheet-footer {
+        max-width: 1204px;
+      }
+    }
+
+    .aside-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .aside-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .aside-stat-main {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .aside-stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      padding: 3px 0;
+    }
+
+    .aside-flag-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .aside-flag-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .aside-flag-val {
+      color: var(--status-danger-text);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .aside-ctx-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .aside-ctx-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .aside-ctx-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .aside-ctx-val {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .last-reading {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .pill-neutral {
+      background: var(--status-inactive-bg, rgba(148, 163, 184, 0.14));
+      color: var(--status-inactive-text, #64748B);
+    }
+
+    .pill-neutral .pill-dot {
+      background: var(--status-inactive-dot, #94A3B8);
+    }
+
+    .param-card.card-missing {
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22), var(--shadow-sm);
+    }
+
+    .btn-submit-incomplete {
+      opacity: 0.48;
+      cursor: pointer;
+    }
+
+    .btn-submit-incomplete:hover {
+      opacity: 0.68;
+    }
+
+    .num-stepper input::placeholder,
+    .sample-cell input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.4;
+      font-weight: 400;
+    }
+
+    .sheet-sticky-top {
+      position: sticky;
+      top: 58px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .param-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .param-card.card-oos {
+      border-color: #F87171;
+      background: #FFFBFB;
+    }
+
+    .param-card.card-warn {
+      border-color: #F59E0B;
+      background: #FFFDF7;
+    }
+
+    /* Numeric Visual Range Gauge */
+    .num-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .gauge-wrap {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 8px;
+      border-radius: 99px;
+      background: #FEE2E2;
+      margin: 10px 0 6px;
+      overflow: visible;
+    }
+
+    .gauge-safe {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 20%;
+      right: 20%;
+      background: #BBF7D0;
+      border-radius: 99px;
+    }
+
+    .gauge-target {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 50%;
+      width: 2px;
+      background: #059669;
+    }
+
+    .gauge-dot {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #059669;
+      border: 2.5px solid #FFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: left 0.15s ease, background 0.15s;
+    }
+
+    .gauge-dot.oos {
+      background: #DC2626;
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Touch Numeric Stepper Input */
+    .num-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      overflow: hidden;
+      background: #FFF;
+    }
+
+    .num-stepper.oos {
+      border-color: #EF4444;
+      background: #FEF2F2;
+    }
+
+    .num-stepper button {
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .num-stepper button:hover {
+      background: var(--bg-hover);
+    }
+
+    .num-stepper input {
+      width: 92px;
+      height: 44px;
+      border: none;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: transparent;
+      outline: none;
+    }
+
+    .num-stepper.oos input {
+      color: #DC2626;
+    }
+
+    .num-unit {
+      padding: 0 10px 0 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Big Tactile Boolean Icon Toggles (No tiny wrapped dashed boxes!) */
+    .bool-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .bool-group {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .bool-btn {
+      min-width: 112px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: #FFF;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+
+    .bool-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .bool-btn.pos-on {
+      background: #ECFDF5;
+      border-color: #10B981;
+      color: #047857;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14);
+    }
+
+    .bool-btn.neg-on {
+      background: #FEF2F2;
+      border-color: #EF4444;
+      color: #B91C1C;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14);
+    }
+
+    /* Pill Choice Selector (for Select like RM Type) */
+    .choice-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .choice-pill {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #FFF;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .choice-pill.on {
+      background: #2D436E;
+      border-color: #2D436E;
+      color: #FFF;
+    }
+
+    /* Multi-Sample Grid with Inline + Add Sample Tile */
+    .samples-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .add-sample-tile {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 82px;
+      cursor: pointer;
+    }
+
+    .add-sample-tile:hover {
+      border-color: #2D436E;
+      color: #2D436E;
+      background: #F4F7FB;
+    }
+
+    /* Non-Overlapping Floating Submit Bar */
+    .sheet-footer {
+      position: fixed;
+      bottom: 16px;
+      left: calc(var(--sidebar-w) + 24px);
+      right: 24px;
+      max-width: 920px;
+      margin: 0 auto;
+      z-index: 35;
+      background: #0F172A;
+      color: #FFF;
+      border-radius: 13px;
+      padding: 11px 18px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .app-shell.sidebar-collapsed .sheet-footer {
+      left: calc(var(--sidebar-collapsed-w) + 24px);
+    }
+
+    @media (max-width: 960px) {
+      .shift-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sheet-footer {
+        left: 74px;
+        right: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <!-- VIEW 1: LANDING (Prominent CTA + Visible Left Tabs + Shift Cards) -->
+        <div id="ex-landing">
+          <div class="page-header">
+            <h1 class="page-title">Test Execution</h1>
+            <div class="page-actions">
+              <button class="btn btn-primary btn-lg" type="button" onclick="openStartGroupModal()">+ Start Test
+                Group</button>
+            </div>
+          </div>
+
+          <!-- High-Visibility Primary Page Tabs -->
+          <div class="page-tabs">
+            <button class="page-tab active" id="ptab-live" type="button" onclick="setLandTab('live')">
+              <span class="tab-dot-live"></span>
+              <span>Running Now</span>
+              <span class="tab-cnt tabular-nums" id="cnt-live">0</span>
+            </button>
+            <button class="page-tab" id="ptab-history" type="button" onclick="setLandTab('history')">
+              <span>History</span>
+              <span class="tab-cnt tabular-nums" id="cnt-hist">0</span>
+            </button>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+            <div class="search-box" style="max-width:300px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="land-search" placeholder="Search test groups..." oninput="renderLanding()" />
+            </div>
+            <select class="filter-select" id="land-unit" onchange="renderLanding()">
+              <option value="all">All units</option>
+            </select>
+          </div>
+
+          <div id="land-body"></div>
+        </div>
+
+        <!-- VIEW 2: SHIFT RUN BOARD (Inside a Live Test Group) -->
+        <div id="ex-hub" style="display:none;">
+          <div class="hub-header" id="hub-header"></div>
+          <div id="hub-lanes"></div>
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2 class="card-title" id="hub-spc-title">Measurement Trend (°C)</h2>
+              <span class="tag tabular-nums" id="hub-spc-meta">Min 15 · Target 20 · Max 25</span>
+            </div>
+            <div class="card-body" id="hub-spc-body"></div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: ZERO-FRICTION GUIDED INSPECTION SHEET (Individual Test #N) -->
+        <div id="ex-sheet" class="sheet-wrap" style="display:none;">
+          <div class="sheet-sticky-top" id="sheet-top"></div>
+          <div class="sheet-summary-strip" id="sheet-strip"></div>
+          <div class="sheet-grid">
+            <div class="sheet-main" id="sheet-cards"></div>
+            <aside class="sheet-aside" id="sheet-aside" aria-label="Test summary"></aside>
+          </div>
+          <div class="sheet-footer" id="sheet-footer"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Start Test Group (Auto-selected Shift!) -->
+  <div class="overlay" id="start-group-overlay" onclick="if(event.target===this) closeOverlay('start-group-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Start Test Group</h2><button class="icon-btn" type="button"
+          onclick="closeOverlay('start-group-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="sg-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('start-group-overlay')">Cancel</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitStartGroup()">Start
+            Group</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Submit Confirmation (OOS Safeguard!) -->
+  <div class="overlay" id="submit-confirm-overlay"
+    onclick="if(event.target===this) closeOverlay('submit-confirm-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sc-title">Submit Test</h2><button class="icon-btn" type="button"
+          onclick="closeOverlay('submit-confirm-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="sc-body"></div>
+      <div class="modal-footer" id="sc-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('submit-confirm-overlay')">Keep
+          Editing</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" id="sc-confirm-btn"
+            onclick="confirmSubmitRun()">Submit &amp; Lock</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: End Test Group for Approval -->
+  <div class="overlay" id="end-group-overlay" onclick="if(event.target===this) closeOverlay('end-group-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">End Test Group</h2><button class="icon-btn" type="button"
+          onclick="closeOverlay('end-group-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Remark (optional)</label><textarea class="form-textarea"
+            id="eg-remark" placeholder="Any handover or closing notes..."></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('end-group-overlay')">Cancel</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitEndGroup()">Send
+            for Approval</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('execution', [{ label: 'Quality', href: 'index.html' }, { label: 'Test Execution' }]);
+
+    let landTab = 'live';
+    let activeInstId = null, activeTestId = null, activeExecId = null;
+
+    function initUnitDrop() {
+      const s = getQState(); const el = document.getElementById('land-unit');
+      el.innerHTML = `<option value="all">All units</option>` + s.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      if (s.unitScope !== 'all') el.value = s.unitScope;
+    }
+
+    /* Count out-of-range readings across multi-run executions (Numeric + Yes/No where No = Flagged) */
+    function countRunOOS(test, exec) {
+      let oos = 0;
+      (test.params || []).forEach(p => {
+        const val = (exec.values || {})[p.id];
+        if (p.type === 'Numeric') {
+          if (Array.isArray(val)) {
+            val.forEach(v => { if (v !== '' && v != null && ((p.lsl != null && Number(v) < p.lsl) || (p.usl != null && Number(v) > p.usl))) oos++; });
+          } else if (val !== '' && val != null && ((p.lsl != null && Number(val) < p.lsl) || (p.usl != null && Number(val) > p.usl))) {
+            oos++;
+          }
+        } else if (isYesNoParam(p) && isYesNoFlagged(val)) {
+          oos++;
+        }
+      });
+      return oos;
+    }
+
+    function summarizeRun(test, exec) {
+      const oos = countRunOOS(test, exec);
+      const firstNum = (test.params || []).find(p => p.type === 'Numeric');
+      if (exec.status === 'In progress') {
+        const filled = (test.params || []).filter(p => {
+          const v = (exec.values || {})[p.id];
+          return Array.isArray(v) ? v.some(x => x !== '') : (v !== '' && v != null);
+        }).length;
+        return { text: `${filled}/${test.params.length} filled`, cls: '' };
+      }
+      if (firstNum) {
+        const v = (exec.values || {})[firstNum.id];
+        if (Array.isArray(v)) {
+          const nums = v.filter(x => x !== '').map(Number);
+          const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '—';
+          return { text: `Avg ${avg} ${firstNum.unit}${oos ? ` · ${oos} Flagged` : ' · Pass'}`, cls: oos ? 'oos' : 'ok' };
+        }
+        return { text: `${v ?? '—'} ${firstNum.unit}${oos ? ' · Flagged' : ' · Pass'}`, cls: oos ? 'oos' : 'ok' };
+      }
+      return { text: oos ? `${oos} Flagged` : 'Pass', cls: oos ? 'oos' : 'ok' };
+    }
+
+    function countInstanceStats(s, inst) {
+      let submitted = 0, inProg = 0, oos = 0;
+      Object.entries(inst.executions || {}).forEach(([tid, runs]) => {
+        const t = s.tests.find(x => x.id === tid); if (!t) return;
+        runs.forEach(r => {
+          if (r.status === 'Submitted') submitted++; else inProg++;
+          oos += countRunOOS(t, r);
+        });
+      });
+      return { submitted, inProg, oos };
+    }
+
+    /* =====================================================================
+       VIEW 1: LANDING (Running Now & History Tabs)
+       ===================================================================== */
+    function setLandTab(t) {
+      landTab = t;
+      document.getElementById('ptab-live').classList.toggle('active', t === 'live');
+      document.getElementById('ptab-history').classList.toggle('active', t === 'history');
+      renderLanding();
+    }
+
+    function renderLanding() {
+      const s = getQState();
+      const q = (document.getElementById('land-search').value || '').toLowerCase();
+      const uf = document.getElementById('land-unit').value;
+      const scoped = s.instances.filter(i => (uf === 'all' || i.unitId === uf) && (!q || i.groupName.toLowerCase().includes(q)));
+
+      const live = scoped.filter(i => i.status === 'In progress' || i.status === 'Rejected' || i.status === 'Pending approval');
+      const hist = scoped.filter(i => i.status === 'Approved');
+      document.getElementById('cnt-live').textContent = live.length;
+      document.getElementById('cnt-hist').textContent = hist.length;
+
+      const body = document.getElementById('land-body');
+      if (landTab === 'live') {
+        body.innerHTML = live.length ? `<div class="shift-grid">${live.map(i => {
+          const u = getQUnit(s, i.unitId);
+          const st = countInstanceStats(s, i);
+          const run = s.runs.find(r => r.id === i.runId);
+          const grp = s.testGroups.find(g => g.id === i.groupId);
+          const totalTests = grp ? grp.testIds.length : 3;
+          const touched = Object.values(i.executions || {}).filter(a => a.length > 0).length;
+          const pct = Math.round((touched / Math.max(1, totalTests)) * 100);
+          return `
+            <div class="shift-card ${st.oos ? 'shift-card-oos' : 'shift-card-live'}" onclick="openHub('${i.id}')">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                <div>
+                  <div style="font-size:15.5px; font-weight:700; color:var(--text-primary);">${i.groupName}</div>
+                  <div class="cell-sub" style="margin-top:2px;">${u.name} · ${i.date} · ${i.shift}</div>
+                </div>
+                ${qStatusPill(i.status)}
+              </div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                <span class="tag tabular-nums">${st.submitted} submitted</span>
+                ${st.inProg ? `<span class="pill pill-info tabular-nums"><span class="pill-dot"></span>${st.inProg} in progress</span>` : ''}
+                ${st.oos ? `<span class="pill pill-danger tabular-nums"><span class="pill-dot"></span>${st.oos} flagged</span>` : (st.submitted > 0 ? `<span class="pill pill-active"><span class="pill-dot"></span>All passed</span>` : '')}
+                ${run ? `<span class="tag">${run.variant}</span>` : ''}
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">
+                  <span>Tests covered</span><strong class="tabular-nums">${touched} / ${totalTests}</strong>
+                </div>
+                <div class="shift-progress-track"><div class="shift-progress-fill" style="width:${pct}%;"></div></div>
+              </div>
+              <div style="display:flex; justify-content:flex-end;">
+                <span class="btn btn-primary btn-sm">${i.status === 'In progress' ? 'Open Tests' : 'Inspect'} &rarr;</span>
+              </div>
+            </div>
+          `;
+        }).join('')}</div>` : `<div class="card" style="padding:40px; text-align:center;"><div style="font-weight:600; margin-bottom:10px;">No active test groups</div><button class="btn btn-primary" type="button" onclick="openStartGroupModal()">+ Start Test Group</button></div>`;
+      } else {
+        body.innerHTML = `<div class="card"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Test Group</th><th>Unit</th><th>Date &amp; Shift</th><th>Entries</th><th>Result</th><th>Status</th><th style="text-align:right;">Action</th></tr></thead>
+          <tbody>${hist.map(i => {
+          const u = getQUnit(s, i.unitId); const st = countInstanceStats(s, i);
+          return `<tr class="clickable-row" onclick="openHub('${i.id}')">
+              <td class="cell-primary">${i.groupName}</td><td><span class="tag">${u.name}</span></td>
+              <td><div>${i.date}</div><div class="cell-sub">${i.shift}</div></td>
+              <td class="tabular-nums">${st.submitted}</td>
+              <td>${st.oos ? `<span class="pill pill-danger">${st.oos} Flagged</span>` : `<span class="pill pill-active">Pass</span>`}</td>
+              <td>${qStatusPill(i.status)}</td>
+              <td style="text-align:right;"><button class="btn btn-secondary btn-xs" type="button">View</button></td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">No history yet</td></tr>`}</tbody>
+        </table></div></div>`;
+      }
+    }
+
+    function openStartGroupModal() {
+      const s = getQState();
+      const activeGroups = s.testGroups.filter(g => g.status === 'Active');
+      const activeShifts = s.shifts.filter(sh => sh.status === 'Active');
+      document.getElementById('sg-body').innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Test Group<span class="req">*</span></label>
+          <select class="form-select" id="sg-grp">${activeGroups.map(g => `<option value="${g.id}">${g.name} (${getQUnit(s, g.unitId).name})</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shift<span class="req">*</span></label>
+          <select class="form-select" id="sg-shift">${activeShifts.map((sh, i) => `<option ${i === 0 ? 'selected' : ''}>${sh.name} (${sh.start}–${sh.end})</option>`).join('')}</select>
+        </div>
+      `;
+      openOverlay('start-group-overlay');
+    }
+    function commitStartGroup() {
+      const s = getQState();
+      const g = s.testGroups.find(x => x.id === document.getElementById('sg-grp').value);
+      const run = s.runs.find(r => r.unitId === g.unitId && r.status === 'Running');
+      const batch = s.batches.find(b => b.unitId === g.unitId && b.status === 'Active');
+      const id = 'inst-' + Date.now();
+      const executions = {}; g.testIds.forEach(tid => { executions[tid] = []; });
+      s.instances.unshift({
+        id, groupId: g.id, groupName: g.name, unitId: g.unitId,
+        date: window.QubeDates.todayFull(), shift: document.getElementById('sg-shift').value,
+        runId: run ? run.id : null, batchId: batch ? batch.id : null,
+        status: 'In progress', startedBy: getQActors().tester, startedAtMs: Date.now(), firstTestAtMs: null,
+        submittedBy: null, submittedAt: null, submittedAtMs: null, approvedAtMs: null, selfSubmitted: false, reviewerNote: '', executions, readings: {}
+      });
+      saveQState(s); closeOverlay('start-group-overlay');
+      showToast(`Started ${g.name}`); openHub(id);
+    }
+
+    /* =====================================================================
+       VIEW 2: SHIFT RUN BOARD (Multi-Run Lanes + Live SPC Chart)
+       ===================================================================== */
+    function openHub(instId) {
+      activeInstId = instId; activeTestId = null; activeExecId = null;
+      document.getElementById('ex-landing').style.display = 'none';
+      document.getElementById('ex-sheet').style.display = 'none';
+      document.getElementById('ex-hub').style.display = '';
+      renderHub();
+    }
+    function closeHub() {
+      activeInstId = null;
+      document.getElementById('ex-hub').style.display = 'none';
+      document.getElementById('ex-sheet').style.display = 'none';
+      document.getElementById('ex-landing').style.display = '';
+      renderLanding();
+    }
+
+    function renderHub() {
+      const s = getQState(); const inst = s.instances.find(x => x.id === activeInstId); if (!inst) return;
+      const u = getQUnit(s, inst.unitId);
+      const run = s.runs.find(r => r.id === inst.runId);
+      const grp = s.testGroups.find(g => g.id === inst.groupId);
+      const st = countInstanceStats(s, inst);
+      const canEdit = inst.status === 'In progress' || inst.status === 'Rejected';
+
+      document.getElementById('hub-header').innerHTML = `
+        <div class="hub-top">
+          <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap;">
+            <button class="back-sq" type="button" onclick="closeHub()" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+            <h1 class="page-title" style="font-size:19px;">${inst.groupName}</h1>
+            ${qStatusPill(inst.status)}
+            ${st.oos ? `<span class="pill pill-danger tabular-nums"><span class="pill-dot"></span>${st.oos} Flagged</span>` : ''}
+          </div>
+          <div style="display:flex; gap:8px;">
+            ${canEdit ? `<button class="btn btn-primary" type="button" onclick="openOverlay('end-group-overlay')">Finish &amp; Submit</button>` : ''}
+          </div>
+        </div>
+        <div class="hub-ctx">
+          <span>Unit: <strong>${u.name}</strong></span>
+          <span>Shift: <strong>${inst.date} · ${inst.shift}</strong></span>
+          <span>Run: ${run ? `<strong>${run.variant}</strong>` : `<strong>None</strong>`}</span>
+          <span>Batch: <strong>${inst.batchId || '—'}</strong></span>
+          <span style="margin-left:auto;" class="tabular-nums"><strong>${st.submitted}</strong> submitted · <strong>${st.inProg}</strong> in progress</span>
+        </div>
+      `;
+
+      const testIds = grp ? grp.testIds : Object.keys(inst.executions || {});
+      document.getElementById('hub-lanes').innerHTML = testIds.map((tid, idx) => {
+        const t = s.tests.find(x => x.id === tid); if (!t) return '';
+        const runs = (inst.executions && inst.executions[tid]) || [];
+        const nextNum = runs.length + 1;
+        return `
+          <div class="test-lane">
+            <div class="lane-head">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="lane-num">${idx + 1}</span>
+                <div>
+                  <div style="display:flex; align-items:center; gap:7px;">
+                    <strong style="font-size:14.5px;">${t.name}</strong>
+                    <span class="tag">${t.scope}</span>
+                  </div>
+                  <div class="cell-sub">${runs.length ? `${runs.length} test${runs.length === 1 ? '' : 's'} done` : 'Not started yet'}</div>
+                </div>
+              </div>
+              ${canEdit ? `<button class="btn btn-primary btn-sm" type="button" onclick="startNewRound('${tid}')">+ Start Test #${nextNum}</button>` : ''}
+            </div>
+            ${runs.length ? `
+              <div class="rounds-strip">
+                ${runs.map(r => {
+          const sum = summarizeRun(t, r);
+          const isInProg = r.status === 'In progress';
+          const hasOos = countRunOOS(t, r) > 0;
+          return `
+                    <div class="round-card ${isInProg ? 'in-prog' : hasOos ? 'has-oos' : ''}" onclick="openSheet('${tid}','${r.id}')">
+                      <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:14px;">#${r.num}</strong>
+                        ${qStatusPill(r.status)}
+                      </div>
+                      <div class="round-metric tabular-nums ${sum.cls}">${sum.text}</div>
+                      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-muted);">
+                        <span>${r.time} · ${r.by}</span>
+                        <strong style="color:var(--primary);">${isInProg ? 'Continue &rarr;' : 'View'}</strong>
+                      </div>
+                    </div>
+                  `;
+        }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Dynamic Trend Chart for first Numeric parameter across this Test Group
+      let trendParam = null, trendPts = [];
+      for (const tid of testIds) {
+        const t = s.tests.find(x => x.id === tid); if (!t) continue;
+        const numP = (t.params || []).find(p => p.type === 'Numeric' && p.lsl != null && p.usl != null);
+        if (!numP) continue;
+        const runs = ((inst.executions && inst.executions[tid]) || []).filter(r => r.status === 'Submitted').slice().reverse();
+        const pts = [];
+        runs.forEach(r => {
+          const v = (r.values || {})[numP.id];
+          const arr = Array.isArray(v) ? v : [v];
+          arr.forEach((x, idx) => {
+            if (x !== '' && x != null && !isNaN(Number(x))) {
+              pts.push({ label: arr.length > 1 ? `#${r.num}.${idx + 1}` : `#${r.num}`, val: Number(x) });
+            }
+          });
+        });
+        if (!trendParam || pts.length > trendPts.length) { trendParam = numP; trendPts = pts; }
+      }
+      if (trendParam) {
+        document.getElementById('hub-spc-title').textContent = `${trendParam.name}${trendParam.unit ? ' (' + trendParam.unit + ')' : ''} — Trend`;
+        document.getElementById('hub-spc-meta').textContent = `Min ${trendParam.lsl} · Target ${trendParam.target ?? '—'} · Max ${trendParam.usl}`;
+        document.getElementById('hub-spc-body').innerHTML = trendPts.length
+          ? renderSpcSvg(trendPts, trendParam.lsl, trendParam.target ?? ((trendParam.lsl + trendParam.usl) / 2), trendParam.usl, trendParam.unit || '')
+          : `<div style="color:var(--text-muted); font-size:12.5px;">Submit a test entry to plot the trend.</div>`;
+      } else {
+        document.getElementById('hub-spc-title').textContent = 'Measurement Trend';
+        document.getElementById('hub-spc-meta').textContent = 'Check-based group';
+        document.getElementById('hub-spc-body').innerHTML = `<div style="color:var(--text-muted); font-size:12.5px;">This group uses Yes/No checks (no numeric trend chart).</div>`;
+      }
+    }
+
+    function startNewRound(tid) {
+      const s = getQState(); const inst = s.instances.find(x => x.id === activeInstId);
+      const t = s.tests.find(x => x.id === tid);
+      inst.executions = inst.executions || {}; inst.executions[tid] = inst.executions[tid] || [];
+      const nextNum = inst.executions[tid].length + 1;
+      const values = {};
+      t.params.forEach(p => {
+        const mMatch = (p.mode || '').match(/^Multi \((\d+)\)/);
+        if (mMatch) values[p.id] = Array.from({ length: Number(mMatch[1]) || 3 }, () => '');
+        else if (p.mode === 'Multi-Text') values[p.id] = [''];
+        else values[p.id] = '';
+      });
+      const actors = getQActors();
+      const newEx = {
+        id: 'ex-' + Date.now(), num: nextNum,
+        time: window.QubeDates.nowShort(),
+        by: actors.tester, status: 'In progress', note: '', values
+      };
+      if (!inst.firstTestAtMs) inst.firstTestAtMs = Date.now();
+      inst.executions[tid].unshift(newEx);
+      saveQState(s);
+      openSheet(tid, newEx.id);
+    }
+
+    function commitEndGroup() {
+      const s = getQState(); const inst = s.instances.find(x => x.id === activeInstId);
+      const actors = getQActors();
+      inst.status = 'Pending approval'; inst.submittedBy = actors.tester;
+      inst.submittedAt = window.QubeDates.nowShort();
+      inst.submittedAtMs = Date.now();
+      inst.selfSubmitted = false;
+      saveQState(s); closeOverlay('end-group-overlay'); showToast('Test group submitted for approval'); renderHub();
+    }
+
+    /* =====================================================================
+       VIEW 3: ZERO-FRICTION GUIDED INSPECTION SHEET
+       ===================================================================== */
+    function openSheet(tid, execId) {
+      activeTestId = tid; activeExecId = execId;
+      document.getElementById('ex-hub').style.display = 'none';
+      document.getElementById('ex-sheet').style.display = '';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      renderSheet();
+    }
+    function closeSheet() {
+      activeTestId = null; activeExecId = null;
+      document.getElementById('ex-sheet').style.display = 'none';
+      document.getElementById('ex-hub').style.display = '';
+      renderHub();
+    }
+
+    function getActiveRun() {
+      const s = getQState();
+      const inst = s.instances.find(x => x.id === activeInstId);
+      const t = s.tests.find(x => x.id === activeTestId);
+      const ex = (inst.executions[activeTestId] || []).find(x => x.id === activeExecId);
+      return { s, inst, t, ex };
+    }
+
+    function gaugePos(val, lsl, usl) {
+      if (val === '' || val == null || isNaN(Number(val))) return null;
+      const span = (usl - lsl) || 1;
+      const pct = 20 + ((Number(val) - lsl) / span) * 60;
+      return Math.max(4, Math.min(96, pct));
+    }
+
+    function paramStep(p) {
+      const span = (p.lsl != null && p.usl != null) ? Math.abs(p.usl - p.lsl) : 10;
+      if (span <= 1) return 0.1;
+      if (span <= 5) return 0.2;
+      if (span <= 20) return 0.5;
+      return 1;
+    }
+
+    function isParamFilled(p, val) {
+      if (Array.isArray(val)) return val.some(x => x !== '' && x != null && String(x).trim() !== '');
+      return val !== '' && val != null && String(val).trim() !== '';
+    }
+
+    function computeSheetMetrics(t, ex) {
+      const params = t.params || [];
+      let filled = 0, inRange = 0;
+      const flaggedItems = [];
+      const missingReq = [];
+      params.forEach(p => {
+        const val = (ex.values || {})[p.id];
+        const has = isParamFilled(p, val);
+        if (has) filled++;
+        if (p.required && !has) missingReq.push(p);
+        if (!has) return;
+        if (p.type === 'Numeric') {
+          if (Array.isArray(val)) {
+            let pFlag = false;
+            val.forEach((v, idx) => {
+              if (v !== '' && v != null && !isNaN(Number(v))) {
+                const n = Number(v);
+                if ((p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl)) {
+                  pFlag = true;
+                  flaggedItems.push({ name: `${p.name} (#${idx + 1})`, value: n, unit: p.unit || '' });
+                }
+              }
+            });
+            if (!pFlag) inRange++;
+          } else if (!isNaN(Number(val))) {
+            const n = Number(val);
+            if ((p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl)) {
+              flaggedItems.push({ name: p.name, value: n, unit: p.unit || '' });
+            } else {
+              inRange++;
+            }
+          }
+        } else if (isYesNoParam(p)) {
+          if (isYesNoFlagged(val)) {
+            flaggedItems.push({ name: p.name, value: val, unit: '' });
+          } else {
+            inRange++;
+          }
+        } else {
+          inRange++;
+        }
+      });
+      return { total: params.length, filled, inRange, flaggedItems, missingReq };
+    }
+
+    function findLastSubmitted(s, inst, testId, excludeExecId) {
+      const candidates = [];
+      (s.instances || []).forEach((item, instIdx) => {
+        if (item.unitId !== inst.unitId) return;
+        const list = (item.executions && item.executions[testId]) || [];
+        list.forEach(r => {
+          if (r.status === 'Submitted' && r.id !== excludeExecId) {
+            candidates.push({ exec: r, inst: item, sameInst: item.id === inst.id ? 0 : 1, instIdx });
+          }
+        });
+      });
+      if (!candidates.length) return null;
+      candidates.sort((a, b) => (a.sameInst - b.sameInst) || (a.instIdx - b.instIdx) || ((b.exec.num || 0) - (a.exec.num || 0)));
+      return candidates[0];
+    }
+
+    function lastReadingHtml(p, lastHit, curInst) {
+      if (!lastHit) return '';
+      const raw = (lastHit.exec.values || {})[p.id];
+      if (!isParamFilled(p, raw)) return '';
+      let valStr = '';
+      if (Array.isArray(raw)) {
+        const clean = raw.filter(x => x !== '' && x != null && String(x).trim() !== '');
+        if (!clean.length) return '';
+        valStr = clean.join(', ') + (p.unit ? ' ' + p.unit : '');
+      } else {
+        valStr = String(raw) + (p.unit ? ' ' + p.unit : '');
+      }
+      const tRaw = lastHit.exec.time || '';
+      const timeStr = (tRaw.includes(',') && lastHit.inst.date === curInst.date) ? tRaw.split(',')[1].trim() : tRaw;
+      return `<div class="last-reading tabular-nums">Last: ${valStr}${timeStr ? ` at ${timeStr}` : ''}</div>`;
+    }
+
+    function headerStatusBadge(ex, m) {
+      if (ex.status !== 'In progress') return qStatusPill(ex.status);
+      if (m.filled === 0) return `<span class="pill pill-neutral"><span class="pill-dot"></span>Not started</span>`;
+      if (m.flaggedItems.length > 0) return `<span class="pill pill-danger tabular-nums"><span class="pill-dot"></span>${m.flaggedItems.length} flagged</span>`;
+      return `<span class="pill pill-info"><span class="pill-dot"></span>In progress</span>`;
+    }
+
+    function updateSheetChrome() {
+      const { s, inst, t, ex } = getActiveRun();
+      const ro = ex.status !== 'In progress';
+      const m = computeSheetMetrics(t, ex);
+      const u = getQUnit(s, inst.unitId);
+      const run = s.runs.find(r => r.id === inst.runId);
+      const flagCnt = m.flaggedItems.length;
+      const savedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const statusEl = document.getElementById('sheet-header-status');
+      if (statusEl) statusEl.innerHTML = headerStatusBadge(ex, m);
+      const subEl = document.getElementById('sheet-req-sub');
+      if (subEl) subEl.textContent = `${inst.groupName} · ${m.filled} of ${m.total} filled`;
+      const saveEl = document.getElementById('autosave-pill');
+      if (saveEl) saveEl.innerHTML = `<span class="pill-dot"></span>Saved ${savedTime}`;
+
+      const stripEl = document.getElementById('sheet-strip');
+      if (stripEl) {
+        stripEl.innerHTML = `
+          <span class="tabular-nums"><strong>${m.filled} of ${m.total}</strong> filled</span>
+          <span class="sum-sep">&middot;</span>
+          <span class="tabular-nums ${m.inRange ? 'sum-ok' : ''}">${m.inRange} in range</span>
+          <span class="sum-sep">&middot;</span>
+          <span class="tabular-nums ${flagCnt ? 'sum-flag' : ''}">${flagCnt} flagged</span>
+        `;
+      }
+
+      const asideEl = document.getElementById('sheet-aside');
+      if (asideEl) {
+        const isNonProd = t.scope === 'Non-Product';
+        const runCtx = isNonProd
+          ? `<div class="aside-ctx-row"><span class="aside-ctx-lbl">Run / Batch</span><span class="aside-ctx-val">Non-product test</span></div>`
+          : `<div class="aside-ctx-row"><span class="aside-ctx-lbl">Run</span><span class="aside-ctx-val">${run ? run.variant : 'None'}</span></div>
+             <div class="aside-ctx-row"><span class="aside-ctx-lbl">Batch</span><span class="aside-ctx-val tabular-nums">${inst.batchId || '—'}</span></div>`;
+        asideEl.innerHTML = `
+          <div class="aside-card">
+            <div class="aside-title">This test</div>
+            <div class="aside-stat-main tabular-nums">${m.filled} of ${m.total} filled</div>
+            <div class="aside-stat-row"><span>In range</span><strong class="tabular-nums" style="color:${m.inRange ? 'var(--status-active-text)' : 'var(--text-primary)'};">${m.inRange}</strong></div>
+            <div class="aside-stat-row"><span>Flagged</span><strong class="tabular-nums" style="color:${flagCnt ? 'var(--status-danger-text)' : 'var(--text-primary)'};">${flagCnt}</strong></div>
+          </div>
+          ${flagCnt ? `
+            <div class="aside-card">
+              <div class="aside-title" style="color:var(--status-danger-text);">Flagged readings</div>
+              ${m.flaggedItems.map(f => `
+                <div class="aside-flag-item">
+                  <span style="color:var(--text-secondary);">${f.name}</span>
+                  <span class="aside-flag-val tabular-nums">${f.value}${f.unit ? ' ' + f.unit : ''}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          <div class="aside-card">
+            <div class="aside-title">Context</div>
+            <div class="aside-ctx-row"><span class="aside-ctx-lbl">Unit</span><span class="aside-ctx-val">${u ? u.name : '—'}</span></div>
+            <div class="aside-ctx-row"><span class="aside-ctx-lbl">Shift</span><span class="aside-ctx-val">${inst.date} · ${inst.shift}</span></div>
+            ${runCtx}
+            <div class="aside-ctx-row"><span class="aside-ctx-lbl">Started by</span><span class="aside-ctx-val">${ex.by || '—'}</span></div>
+          </div>
+        `;
+      }
+
+      const missCnt = m.missingReq.length;
+      const footerMsg = missCnt > 0
+        ? `Fill ${missCnt} more reading${missCnt === 1 ? '' : 's'} to submit`
+        : (flagCnt > 0 ? 'Ready to submit. Flagged readings will go to the approver.' : 'Ready to submit');
+
+      document.getElementById('sheet-footer').innerHTML = ro
+        ? `<span style="font-size:13px; color:#CBD5E1;">Submitted ${ex.time} · Read-only</span>
+           <button class="btn btn-primary btn-sm" style="background:#FFF; color:#0F172A; min-height:44px;" type="button" onclick="closeSheet()">Back to Group</button>`
+        : `<div style="display:flex; align-items:center; gap:10px; font-size:13px; color:#E2E8F0;">
+             <span>${footerMsg}</span>
+           </div>
+           <div style="display:flex; gap:8px; align-items:center;">
+             <button class="btn btn-ghost btn-sm" style="color:#E2E8F0; min-height:44px;" type="button" onclick="closeSheet()">Close</button>
+             <button class="btn btn-primary btn-sm ${missCnt > 0 ? 'btn-submit-incomplete' : ''}" style="background:#10B981; color:#FFF; min-height:44px;" type="button" onclick="promptSubmitRun()">Submit Test #${ex.num}</button>
+           </div>`;
+    }
+
+    function renderSheet() {
+      const { s, inst, t, ex } = getActiveRun();
+      const ro = ex.status !== 'In progress';
+      const m = computeSheetMetrics(t, ex);
+      const oos = m.flaggedItems.length;
+      const lastHit = findLastSubmitted(s, inst, t.id, ex.id);
+      const savedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      document.getElementById('sheet-top').innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button class="back-sq" type="button" onclick="closeSheet()" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:16px;">${t.name} · #${ex.num}</strong>
+              <span id="sheet-header-status">${headerStatusBadge(ex, m)}</span>
+              <span class="tag">${ex.time}</span>
+            </div>
+            <div class="cell-sub" id="sheet-req-sub">${inst.groupName} · ${m.filled} of ${m.total} filled</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="pill pill-active" id="autosave-pill"><span class="pill-dot"></span>Saved ${savedTime}</span>
+        </div>
+      `;
+
+      document.getElementById('sheet-cards').innerHTML = t.params.map(p => {
+        const val = (ex.values || {})[p.id];
+        const lastHtml = lastReadingHtml(p, lastHit, inst);
+
+        // 1. Numeric Single-Entry with Live Visual Gauge + Touch Stepper
+        if (p.type === 'Numeric' && p.mode === 'Single') {
+          const hasV = val !== '' && val != null && !isNaN(Number(val));
+          const isOos = hasV && ((p.lsl != null && Number(val) < p.lsl) || (p.usl != null && Number(val) > p.usl));
+          const pos = gaugePos(val, p.lsl, p.usl);
+          const tPos = gaugePos(p.target, p.lsl, p.usl);
+          return `
+            <div class="param-card ${isOos ? 'card-oos' : ''}" id="card-${p.id}">
+              <div class="num-layout">
+                <div class="gauge-wrap">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+                    <span id="tag-${p.id}">${hasV ? (isOos ? `<span class="pill pill-danger">Out of range</span>` : `<span class="pill pill-active">In range</span>`) : ''}</span>
+                  </div>
+                  <div class="gauge-track">
+                    <div class="gauge-safe"></div>
+                    <div class="gauge-target" style="left:${tPos !== null ? tPos : 50}%;"></div>
+                    <div class="gauge-dot ${isOos ? 'oos' : ''}" id="dot-${p.id}" style="left:${pos !== null ? pos : 50}%; display:${pos !== null ? 'block' : 'none'};"></div>
+                  </div>
+                  <div class="gauge-labels tabular-nums">
+                    <span>Min ${p.lsl} ${p.unit}</span><span>Target ${p.target}</span><span>Max ${p.usl} ${p.unit}</span>
+                  </div>
+                </div>
+                <div class="num-stepper ${isOos ? 'oos' : ''}" id="step-${p.id}">
+                  <button type="button" ${ro ? 'disabled' : ''} onclick="stepNum('${p.id}', -1)" aria-label="Decrease ${p.name}">&minus;</button>
+                  <input type="number" step="any" inputmode="decimal" value="${val ?? ''}" ${ro ? 'disabled' : ''} placeholder="${p.target ?? ''}" oninput="onNumInput('${p.id}', this.value)" />
+                  <span class="num-unit">${p.unit}</span>
+                  <button type="button" ${ro ? 'disabled' : ''} onclick="stepNum('${p.id}', 1)" aria-label="Increase ${p.name}">+</button>
+                </div>
+              </div>
+              ${lastHtml}
+            </div>
+          `;
+        }
+
+        // 2. Yes/No Check — Two Big Tactile Buttons ("No" flags out of range without blocking)
+        if (isYesNoParam(p)) {
+          const [posLbl, negLbl] = p.labels || ['Yes', 'No'];
+          const isFlagged = isYesNoFlagged(val);
+          return `
+            <div class="param-card ${isFlagged ? 'card-oos' : ''}" id="card-${p.id}">
+              <div class="bool-row">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+                    ${val === posLbl ? `<span class="pill pill-active">In range</span>` : ''}
+                    ${isFlagged ? `<span class="pill pill-danger">Out of range</span>` : ''}
+                  </div>
+                  <div class="cell-sub" style="margin-top:2px;">Expected: ${posLbl}</div>
+                </div>
+                <div class="bool-group">
+                  <button class="bool-btn ${val === posLbl ? 'pos-on' : ''}" style="min-height:48px; min-width:124px; font-size:15px;" type="button" ${ro ? 'disabled' : ''} onclick="setVal('${p.id}', '${val === posLbl ? '' : posLbl}')">
+                    <span>&#10003;</span><span>${posLbl}</span>
+                  </button>
+                  <button class="bool-btn ${val === negLbl ? 'neg-on' : ''}" style="min-height:48px; min-width:124px; font-size:15px;" type="button" ${ro ? 'disabled' : ''} onclick="setVal('${p.id}', '${val === negLbl ? '' : negLbl}')">
+                    <span>&#10005;</span><span>${negLbl}</span>
+                  </button>
+                </div>
+              </div>
+              ${lastHtml}
+            </div>
+          `;
+        }
+
+        // 2b. Image Capture / Reference Photo
+        if (p.type === 'Image' || p.type === 'Image / File') {
+          return `
+            <div class="param-card" id="card-${p.id}">
+              <div class="bool-row">
+                <div>
+                  <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+                  <div class="cell-sub" style="margin-top:2px;">${val ? `Attached: <strong>${val}</strong>` : 'Attach photo for visual verification'}</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  ${val ? `<span class="pill pill-active">&#10003; Photo attached</span>` : ''}
+                  ${!ro ? `<button class="btn btn-secondary" style="min-height:44px;" type="button" onclick="setVal('${p.id}', '${val ? '' : p.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_photo.jpg'}')">${val ? 'Remove Photo' : 'Capture / Attach Photo'}</button>` : ''}
+                </div>
+              </div>
+              ${lastHtml}
+            </div>
+          `;
+        }
+
+        // 3. Select / Dropdown — Tactile Pill Selector
+        if (p.type === 'Select') {
+          return `
+            <div class="param-card" id="card-${p.id}">
+              <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+              <div class="choice-pills">
+                ${(p.options || []).map(o => `<button class="choice-pill ${val === o ? 'on' : ''}" type="button" ${ro ? 'disabled' : ''} onclick="setVal('${p.id}','${o}')">${o}</button>`).join('')}
+              </div>
+              ${lastHtml}
+            </div>
+          `;
+        }
+
+        // 4. Multi-Sample Numeric Grid + Inline + Add Sample Tile
+        if (p.type === 'Numeric' && p.mode.startsWith('Multi')) {
+          const arr = Array.isArray(val) ? val : ['', '', ''];
+          const nums = arr.filter(x => x !== '' && x != null && !isNaN(Number(x))).map(Number);
+          const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2) : '—';
+          const pOos = nums.filter(n => (p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl)).length;
+          return `
+            <div class="param-card ${pOos ? 'card-oos' : ''}" id="card-${p.id}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+                  <span class="tag tabular-nums" style="margin-left:8px;">${p.lsl} – ${p.usl} ${p.unit}</span>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; font-size:12.5px;" class="tabular-nums" id="meta-${p.id}">
+                  <span><strong>${nums.length}/${arr.length}</strong> filled</span>
+                  <span>Mean: <strong>${avg} ${p.unit}</strong></span>
+                  ${pOos ? `<span class="pill pill-danger">Out of range</span>` : (nums.length ? `<span class="pill pill-active">In range</span>` : '')}
+                </div>
+              </div>
+              <div class="samples-tiles">
+                ${arr.map((sv, sIdx) => {
+            const isO = sv !== '' && sv != null && !isNaN(Number(sv)) && ((p.lsl != null && Number(sv) < p.lsl) || (p.usl != null && Number(sv) > p.usl));
+            return `<div class="sample-cell ${isO ? 'oos' : ''}" id="cell-${p.id}-${sIdx}">
+                    <label id="clbl-${p.id}-${sIdx}">Entry ${sIdx + 1}${isO ? ' · Flagged' : ''}</label>
+                    <input type="number" step="any" inputmode="decimal" value="${sv ?? ''}" ${ro ? 'disabled' : ''} placeholder="${p.target ?? ''}" oninput="onArrNumInput('${p.id}',${sIdx},this.value)" />
+                  </div>`;
+          }).join('')}
+                ${!ro ? `<button class="add-sample-tile" type="button" onclick="addSampleSlot('${p.id}')"><span style="font-size:20px; line-height:1;">+</span><span>Add entry</span></button>` : ''}
+              </div>
+              ${lastHtml}
+            </div>
+          `;
+        }
+
+        // 5. Progressive Multi-Entry Text (Corrective Action)
+        const caArr = Array.isArray(val) && val.length ? val : [''];
+        return `
+          <div class="param-card ${oos && !caArr.some(x => x.trim()) ? 'card-warn' : ''}" id="card-${p.id}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div>
+                <strong style="font-size:14.5px;">${p.name}${p.required ? '<span class="req">*</span>' : ''}</strong>
+                ${oos ? `<span class="pill pill-draft" style="margin-left:8px;">Recommended · ${oos} flagged</span>` : ''}
+              </div>
+              ${!ro ? `<button class="btn btn-secondary btn-xs" type="button" onclick="addTextRow('${p.id}')">+ Add action</button>` : ''}
+            </div>
+            ${caArr.map((txt, idx) => `
+              <div style="display:flex; gap:8px; align-items:center; margin-bottom:7px;">
+                <span class="tag tabular-nums">CA${idx + 1}</span>
+                <input class="form-input" value="${txt}" ${ro ? 'disabled' : ''} placeholder="Enter note..." oninput="onArrTextInput('${p.id}',${idx},this.value)" />
+                ${!ro && caArr.length > 1 ? `<button class="icon-btn" type="button" onclick="delTextRow('${p.id}',${idx})">&times;</button>` : ''}
+              </div>
+            `).join('')}
+            ${lastHtml}
+          </div>
+        `;
+      }).join('') + `
+        <div class="param-card">
+          <label class="form-label" style="font-size:13.5px; color:var(--text-primary); margin-bottom:8px;">Notes</label>
+          <textarea class="form-textarea" ${ro ? 'disabled' : ''} placeholder="Optional observation or notes..." oninput="setNote(this.value)">${ex.note || ''}</textarea>
+        </div>
+      `;
+
+      updateSheetChrome();
+    }
+
+    function onNumInput(pid, raw) {
+      const { s, t, ex } = getActiveRun();
+      const p = t.params.find(x => x.id === pid);
+      ex.values = ex.values || {};
+      ex.values[pid] = raw === '' ? '' : Number(raw);
+      saveQState(s);
+
+      const hasV = raw !== '' && !isNaN(Number(raw));
+      const isOos = hasV && ((p.lsl != null && Number(raw) < p.lsl) || (p.usl != null && Number(raw) > p.usl));
+      const pos = gaugePos(raw, p.lsl, p.usl);
+
+      const card = document.getElementById(`card-${pid}`);
+      if (card) { card.classList.toggle('card-oos', isOos); if (hasV) card.classList.remove('card-missing'); }
+      const step = document.getElementById(`step-${pid}`);
+      if (step) step.classList.toggle('oos', isOos);
+      const tag = document.getElementById(`tag-${pid}`);
+      if (tag) tag.innerHTML = hasV ? (isOos ? `<span class="pill pill-danger">Out of range</span>` : `<span class="pill pill-active">In range</span>`) : '';
+      const dot = document.getElementById(`dot-${pid}`);
+      if (dot) {
+        dot.style.display = pos !== null ? 'block' : 'none';
+        if (pos !== null) dot.style.left = `${pos}%`;
+        dot.classList.toggle('oos', isOos);
+      }
+      updateSheetChrome();
+    }
+
+    function onArrNumInput(pid, idx, raw) {
+      const { s, t, ex } = getActiveRun();
+      const p = t.params.find(x => x.id === pid);
+      ex.values = ex.values || {};
+      if (!Array.isArray(ex.values[pid])) ex.values[pid] = ['', '', ''];
+      ex.values[pid][idx] = raw === '' ? '' : Number(raw);
+      saveQState(s);
+
+      const arr = ex.values[pid];
+      const nums = arr.filter(x => x !== '' && x != null && !isNaN(Number(x))).map(Number);
+      const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2) : '—';
+      const pOos = nums.filter(n => (p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl)).length;
+      const isO = raw !== '' && !isNaN(Number(raw)) && ((p.lsl != null && Number(raw) < p.lsl) || (p.usl != null && Number(raw) > p.usl));
+
+      const cell = document.getElementById(`cell-${pid}-${idx}`);
+      if (cell) cell.classList.toggle('oos', isO);
+      const clbl = document.getElementById(`clbl-${pid}-${idx}`);
+      if (clbl) clbl.textContent = `Entry ${idx + 1}${isO ? ' · Flagged' : ''}`;
+      const card = document.getElementById(`card-${pid}`);
+      if (card) { card.classList.toggle('card-oos', pOos > 0); if (nums.length) card.classList.remove('card-missing'); }
+      const meta = document.getElementById(`meta-${pid}`);
+      if (meta) {
+        meta.innerHTML = `
+          <span><strong>${nums.length}/${arr.length}</strong> filled</span>
+          <span>Mean: <strong>${avg} ${p.unit}</strong></span>
+          ${pOos ? `<span class="pill pill-danger">Out of range</span>` : (nums.length ? `<span class="pill pill-active">In range</span>` : '')}
+        `;
+      }
+      updateSheetChrome();
+    }
+
+    function onArrTextInput(pid, idx, raw) {
+      const { s, ex } = getActiveRun();
+      ex.values = ex.values || {};
+      if (!Array.isArray(ex.values[pid])) ex.values[pid] = [''];
+      ex.values[pid][idx] = raw;
+      saveQState(s);
+      const card = document.getElementById(`card-${pid}`);
+      if (card && raw.trim()) card.classList.remove('card-missing');
+      updateSheetChrome();
+    }
+
+    function setVal(pid, val) {
+      const { s, t, ex } = getActiveRun();
+      const p = t.params.find(x => x.id === pid);
+      ex.values = ex.values || {};
+      ex.values[pid] = val === '' ? '' : (p && p.type === 'Numeric' ? Number(val) : val);
+      saveQState(s); renderSheet();
+    }
+    function stepNum(pid, dir) {
+      const { s, t, ex } = getActiveRun();
+      const p = t.params.find(x => x.id === pid);
+      const step = paramStep(p);
+      ex.values = ex.values || {};
+      const raw = ex.values[pid];
+      const isEmpty = raw === '' || raw == null;
+      const base = isEmpty ? (p.target != null ? Number(p.target) : 0) : Number(raw);
+      const decimals = step < 1 ? 1 : 0;
+      ex.values[pid] = Number((base + dir * step).toFixed(decimals));
+      saveQState(s); renderSheet();
+    }
+    function addSampleSlot(pid) { const { s, ex } = getActiveRun(); ex.values[pid].push(''); saveQState(s); renderSheet(); }
+    function addTextRow(pid) { const { s, ex } = getActiveRun(); ex.values[pid].push(''); saveQState(s); renderSheet(); }
+    function delTextRow(pid, idx) { const { s, ex } = getActiveRun(); ex.values[pid].splice(idx, 1); saveQState(s); renderSheet(); }
+    function setNote(v) { const { s, ex } = getActiveRun(); ex.note = v; saveQState(s); }
+
+    function promptSubmitRun() {
+      const { t, ex } = getActiveRun();
+      const m = computeSheetMetrics(t, ex);
+      const confirmBtn = document.getElementById('sc-confirm-btn');
+      if (m.missingReq.length > 0) {
+        document.querySelectorAll('.param-card.card-missing').forEach(el => el.classList.remove('card-missing'));
+        m.missingReq.forEach(p => {
+          const el = document.getElementById(`card-${p.id}`);
+          if (el) el.classList.add('card-missing');
+        });
+        const firstEl = document.getElementById(`card-${m.missingReq[0].id}`);
+        if (firstEl) firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('sc-title').textContent = 'Missing required readings';
+        document.getElementById('sc-body').innerHTML = `
+          <div style="font-size:13.5px; color:var(--text-secondary); margin-bottom:10px;">Fill ${m.missingReq.length} more required reading${m.missingReq.length === 1 ? '' : 's'} before submitting:</div>
+          <ul style="margin:0; padding-left:18px; font-size:13.5px; color:var(--text-primary); line-height:1.7;">
+            ${m.missingReq.map(p => `<li><strong>${p.name}</strong></li>`).join('')}
+          </ul>
+        `;
+        if (confirmBtn) confirmBtn.style.display = 'none';
+        openOverlay('submit-confirm-overlay');
+        return;
+      }
+      if (confirmBtn) confirmBtn.style.display = '';
+      const oos = m.flaggedItems.length;
+      document.getElementById('sc-title').textContent = `Submit ${t.name} · #${ex.num}`;
+      document.getElementById('sc-body').innerHTML = oos
+        ? `<div class="danger-box"><strong>${oos} reading${oos === 1 ? '' : 's'} out of range.</strong> Flagged readings will go to the approver. Once submitted, entries and notes cannot be changed.</div>`
+        : `<div style="font-size:13.5px; color:var(--text-secondary);">All readings are in range. Once submitted, Test #${ex.num} will be locked.</div>`;
+      openOverlay('submit-confirm-overlay');
+    }
+    function confirmSubmitRun() {
+      const { s, ex } = getActiveRun();
+      ex.status = 'Submitted';
+      ex.time = window.QubeDates.nowShort();
+      saveQState(s); closeOverlay('submit-confirm-overlay');
+      showToast(`Test #${ex.num} submitted`);
+      closeSheet();
+    }
+
+    initUnitDrop(); renderLanding();
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get('inst')) {
+      openHub(qp.get('inst'));
+      if (qp.get('test') && qp.get('exec')) openSheet(qp.get('test'), qp.get('exec'));
+    }
+    if (qp.get('tab') === 'start') openStartGroupModal();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Shifts — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .tl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tl-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .tl-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .tl-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .shift-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shift-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Shifts</h1>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-lg" type="button" onclick="openShiftModal(null)">+ Add Shift</button>
+          </div>
+        </div>
+
+        <!-- 24-Hour Visual Shift Coverage Timeline -->
+        <section class="timeline-card" id="shift-timeline"></section>
+
+        <!-- Filter Bar -->
+        <div
+          style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="sh-search" placeholder="Search shifts..." oninput="renderShifts()" />
+            </div>
+            <select class="filter-select" id="sh-status" onchange="renderShifts()">
+              <option value="all">All statuses</option>
+              <option>Active</option>
+              <option>Draft</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Visual Shift Cards -->
+        <div class="vcard-grid-3" id="shifts-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Shift Modal -->
+  <div class="overlay" id="shift-overlay" onclick="if(event.target===this) closeOverlay('shift-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sm-title">Add Shift</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('shift-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Shift Name<span class="req">*</span></label><input
+            class="form-input" id="sm-name" placeholder="e.g. Morning Shift" /></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Start Time<span class="req">*</span></label><input
+              class="form-input" type="time" id="sm-start" value="08:00" /></div>
+          <div class="form-group"><label class="form-label">End Time<span class="req">*</span></label><input
+              class="form-input" type="time" id="sm-end" value="17:00" /></div>
+        </div>
+      </div>
+      <div class="modal-footer" id="sm-footer"></div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('shifts', [{ label: 'Quality', href: 'index.html' }, { label: 'Shifts' }]);
+
+    const SHIFT_COLORS = ['#2D436E', '#0F766E', '#4338CA', '#B45309', '#0369A1'];
+    let editShId = null;
+
+    function toMins(t) { const [h, m] = (t || '00:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+    function getShiftDurationHrs(start, end) {
+      let diff = toMins(end) - toMins(start);
+      if (diff <= 0) diff += 1440;
+      return (diff / 60).toFixed(diff % 60 === 0 ? 0 : 1);
+    }
+    function isShiftNow(sh, nowMins) {
+      if (sh.status !== 'Active') return false;
+      const a = toMins(sh.start), b = toMins(sh.end);
+      return a < b ? (nowMins >= a && nowMins < b) : (nowMins >= a || nowMins < b);
+    }
+
+    function renderShifts() {
+      const s = getQState();
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nowPct = (nowMins / 1440) * 100;
+
+      // Build 24h Timeline from Active Shifts
+      const activeShifts = s.shifts.filter(x => x.status === 'Active');
+      const blocks = [];
+      let coveredMins = 0;
+      activeShifts.forEach((sh, idx) => {
+        const col = SHIFT_COLORS[idx % SHIFT_COLORS.length];
+        const a = toMins(sh.start), b = toMins(sh.end);
+        const dur = a < b ? (b - a) : (1440 - a + b);
+        coveredMins += dur;
+        if (a < b) {
+          blocks.push({ sh, left: (a / 1440) * 100, width: ((b - a) / 1440) * 100, col });
+        } else {
+          blocks.push({ sh, left: (a / 1440) * 100, width: ((1440 - a) / 1440) * 100, col });
+          if (b > 0) blocks.push({ sh, left: 0, width: (b / 1440) * 100, col, cont: true });
+        }
+      });
+      const covHrs = Math.min(24, Math.round(coveredMins / 60));
+
+      document.getElementById('shift-timeline').innerHTML = `
+        <div class="tl-head">
+          <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+            <strong style="font-size:14.5px;">24-Hour Shift Coverage</strong>
+            <span class="pill ${covHrs >= 24 ? 'pill-active' : 'pill-draft'} tabular-nums"><span class="pill-dot"></span>${covHrs}h / 24h Covered</span>
+          </div>
+          <span class="tag tabular-nums">Now ${now.toTimeString().slice(0, 5)}</span>
+        </div>
+        <div class="tl-axis tabular-nums">
+          <span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
+        </div>
+        <div class="tl-track">
+          ${blocks.map(b => `
+            <div class="tl-block" style="left:${b.left.toFixed(2)}%; width:${b.width.toFixed(2)}%; background:${b.col};"
+                 title="${b.sh.name} (${b.sh.start}–${b.sh.end})" onclick="openShiftModal('${b.sh.id}')">
+              ${b.cont ? '' : b.sh.name}
+            </div>
+          `).join('')}
+          <div class="tl-now" style="left:${nowPct.toFixed(2)}%;"></div>
+        </div>
+        <div class="tl-legend">
+          ${activeShifts.map((sh, idx) => `
+            <span class="tl-leg-item">
+              <span class="tl-swatch" style="background:${SHIFT_COLORS[idx % SHIFT_COLORS.length]};"></span>
+              <span>${sh.name}</span>
+              <span class="tabular-nums" style="color:var(--text-muted); font-weight:500;">${sh.start}–${sh.end}</span>
+            </span>
+          `).join('')}
+        </div>
+      `;
+
+      const q = (document.getElementById('sh-search').value || '').toLowerCase();
+      const st = document.getElementById('sh-status').value;
+      const list = s.shifts.filter(x => (st === 'all' || x.status === st) && (!q || x.name.toLowerCase().includes(q)));
+
+      document.getElementById('shifts-grid').innerHTML = list.length ? list.map(sh => {
+        const aIdx = activeShifts.findIndex(x => x.id === sh.id);
+        const col = aIdx >= 0 ? SHIFT_COLORS[aIdx % SHIFT_COLORS.length] : '#94A3B8';
+        const liveNow = isShiftNow(sh, nowMins);
+        const overnight = toMins(sh.end) <= toMins(sh.start);
+        const dur = getShiftDurationHrs(sh.start, sh.end);
+
+        return `
+          <div class="vcard ${sh.status === 'Active' ? 'vcard-green' : 'vcard-amber'} clickable" onclick="openShiftModal('${sh.id}')">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <span class="tl-swatch" style="background:${col}; width:12px; height:12px; border-radius:4px; flex-shrink:0;"></span>
+                <strong style="font-size:15px;">${sh.name}</strong>
+              </div>
+              ${liveNow ? `<span class="pill pill-active"><span class="pill-dot"></span>On Now</span>` : qStatusPill(sh.status)}
+            </div>
+
+            <div class="shift-clock">
+              <span>${sh.start}</span>
+              <span style="color:var(--text-muted); font-size:15px;">&rarr;</span>
+              <span>${sh.end}</span>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="tag tabular-nums">${dur}h window</span>
+              ${overnight ? `<span class="tag" style="background:var(--status-info-bg); color:var(--status-info-text); border-color:transparent;">Overnight</span>` : `<span class="tag">Daytime</span>`}
+            </div>
+
+            <div class="shift-foot" onclick="event.stopPropagation()">
+              <span class="cell-sub">${liveNow ? 'Active shift window' : (sh.status === 'Active' ? 'Scheduled daily' : 'Not active')}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                ${sh.status === 'Draft' ? `<button class="btn btn-primary btn-sm" type="button" onclick="activateShift('${sh.id}')">Activate</button>` : ''}
+                <button class="btn btn-secondary btn-sm" type="button" onclick="openShiftModal('${sh.id}')">Edit</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No matching shifts</div>`;
+    }
+
+    function openShiftModal(id) {
+      editShId = id; const sh = id ? getQState().shifts.find(x => x.id === id) : null;
+      document.getElementById('sm-title').textContent = sh ? sh.name : 'Add Shift';
+      document.getElementById('sm-name').value = sh ? sh.name : '';
+      document.getElementById('sm-start').value = sh ? sh.start : '08:00';
+      document.getElementById('sm-end').value = sh ? sh.end : '17:00';
+      document.getElementById('sm-footer').innerHTML = `
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('shift-overlay')">Cancel</button>
+        <div class="modal-footer-right">
+          ${sh ? `<button class="btn btn-primary" type="button" onclick="saveShift('${sh.status}')">Save</button>`
+          : `<button class="btn btn-secondary" type="button" onclick="saveShift('Draft')">Save Draft</button>
+                  <button class="btn btn-primary" type="button" onclick="saveShift('Active')">Create &amp; Activate</button>`}
+        </div>
+      `;
+      openOverlay('shift-overlay');
+      setTimeout(() => document.getElementById('sm-name').focus(), 40);
+    }
+    function saveShift(st) {
+      const name = document.getElementById('sm-name').value.trim(); if (!name) { showToast('Enter shift name'); return; }
+      const s = getQState();
+      const d = { name, start: document.getElementById('sm-start').value, end: document.getElementById('sm-end').value, status: st };
+      if (editShId) Object.assign(s.shifts.find(x => x.id === editShId), d);
+      else s.shifts.unshift({ id: 'sh-' + Date.now(), ...d });
+      saveQState(s); closeOverlay('shift-overlay'); showToast('Shift saved'); renderShifts();
+    }
+    function activateShift(id) { const s = getQState(); s.shifts.find(x => x.id === id).status = 'Active'; saveQState(s); showToast('Shift activated'); renderShifts(); }
+
+    renderShifts();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Hierarchy Management — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .chart-canvas {
+      padding: 26px 24px 38px;
+      overflow: auto;
+      background: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 20px 20px;
+      min-height: 470px;
+      display: flex;
+      align-items: flex-start;
+      cursor: grab;
+    }
+
+    .chart-canvas.panning {
+      cursor: grabbing;
+      user-select: none;
+    }
+
+    .tree-stage {
+      margin: 0 auto;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .tree-scale {
+      transform-origin: top left;
+      display: inline-block;
+      transition: transform 0.14s ease;
+    }
+
+    .org-tree,
+    .org-tree ul {
+      padding-top: 22px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .org-tree {
+      padding-top: 0;
+    }
+
+    .org-tree li {
+      text-align: center;
+      position: relative;
+      padding: 22px 8px 0 8px;
+    }
+
+    .org-tree>li {
+      padding-top: 0;
+    }
+
+    .org-tree li::before,
+    .org-tree li::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 50%;
+      border-top: 1.5px solid var(--border-strong);
+      width: 50%;
+      height: 22px;
+    }
+
+    .org-tree li::after {
+      right: auto;
+      left: 50%;
+      border-left: 1.5px solid var(--border-strong);
+    }
+
+    .org-tree li:only-child::after,
+    .org-tree li:only-child::before {
+      display: none;
+    }
+
+    .org-tree li:only-child {
+      padding-top: 0;
+    }
+
+    .org-tree li:first-child::before,
+    .org-tree li:last-child::after {
+      border: 0 none;
+    }
+
+    .org-tree li:last-child::before {
+      border-right: 1.5px solid var(--border-strong);
+      border-radius: 0 6px 0 0;
+    }
+
+    .org-tree li:first-child::after {
+      border-radius: 6px 0 0 0;
+    }
+
+    .org-tree ul::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      border-left: 1.5px solid var(--border-strong);
+      width: 0;
+      height: 22px;
+    }
+
+    .org-node {
+      display: inline-flex;
+      flex-direction: column;
+      text-align: left;
+      width: 204px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 10px;
+      padding: 11px 13px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .org-node:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .org-node.selected {
+      box-shadow: 0 0 0 2px var(--primary), var(--shadow-md);
+    }
+
+    .org-node.match {
+      box-shadow: 0 0 0 2px var(--brand-crimson), var(--shadow-md);
+    }
+
+    .org-node.where-direct {
+      border-color: #2D436E;
+      border-left-color: #2D436E !important;
+      box-shadow: 0 0 0 2px #2D436E, var(--shadow-md);
+      background: #FAFCFF;
+    }
+
+    .org-node.where-inh {
+      border-color: #93C5FD;
+      border-left-color: #3B82F6 !important;
+      background: #F8FBFF;
+    }
+
+    .org-node.path-focus {
+      border-color: #2D436E;
+      border-left-color: #2D436E !important;
+      box-shadow: 0 0 0 2px #2D436E, var(--shadow-md);
+      background: #F8FAFF;
+    }
+
+    .org-node.path-source {
+      border-color: #3B82F6;
+      border-left-color: #2563EB !important;
+      box-shadow: 0 0 0 1.5px #93C5FD, var(--shadow-sm);
+      background: #EFF6FF;
+    }
+
+    .org-node.path-child {
+      border-color: #10B981;
+      border-left-color: #059669 !important;
+      box-shadow: 0 0 0 1.5px #A7F3D0, var(--shadow-sm);
+      background: #ECFDF5;
+    }
+
+    .trace-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .trace-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .trace-btn.active {
+      background: #2D436E;
+      border-color: #2D436E;
+      color: #FFF;
+    }
+
+    .path-detail-chip {
+      margin-top: 6px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .path-detail-src {
+      background: #DBEAFE;
+      color: #1D4ED8;
+    }
+
+    .path-detail-chd {
+      background: #D1FAE5;
+      color: #047857;
+    }
+
+    .path-detail-foc {
+      background: #E2E8F0;
+      color: #1E293B;
+    }
+
+    .org-node.dim {
+      opacity: 0.3;
+    }
+
+    .org-node.type-org {
+      border-left-color: #0F172A;
+      box-shadow: -4px 0 12px -6px rgba(15, 23, 42, 0.32), var(--shadow-sm);
+    }
+
+    .org-node.type-suborg {
+      border-left-color: #2563EB;
+      box-shadow: -4px 0 12px -6px rgba(37, 99, 235, 0.32), var(--shadow-sm);
+    }
+
+    .org-node.type-unit {
+      border-left-color: #7C3AED;
+      box-shadow: -4px 0 12px -6px rgba(124, 58, 237, 0.30), var(--shadow-sm);
+    }
+
+    .node-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 6px;
+      line-height: 1.25;
+    }
+
+    .node-meta {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .branch-btn {
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 19px;
+      padding: 0 7px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .branch-btn:hover {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    .tree-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tree-guide {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-left: 1.5px solid var(--border-strong);
+      border-bottom: 1.5px solid var(--border-strong);
+      border-radius: 0 0 0 3px;
+      margin-top: -5px;
+      flex-shrink: 0;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kv-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .kv-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kv-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .inh-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .inh-sum-card {
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .inh-sum-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .where-banner {
+      padding: 9px 15px;
+      background: #EFF6FF;
+      border-bottom: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 720px) {
+
+      .kv-grid,
+      .inh-summary-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Hierarchy Management</h1>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="openUnitTypesModal()">Unit Types</button>
+            <button class="btn btn-primary btn-lg" type="button" onclick="openAddUnitModal()">+ Add Unit</button>
+          </div>
+        </div>
+
+        <div class="card" style="overflow:hidden;">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <div class="segmented">
+                <button id="btn-chart" class="active" type="button" onclick="setView('chart')">Chart</button>
+                <button id="btn-table" type="button" onclick="setView('table')">Table</button>
+              </div>
+              <div class="search-box" style="max-width:210px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="unit-search" placeholder="Find unit..." oninput="tPage=1; renderActiveView()" />
+              </div>
+
+              <!-- Where Is This Used? Selector -->
+              <select class="filter-select" id="where-used-sel" onchange="setWhereUsed(this.value)"
+                title="Highlight where an item applies across the tree">
+                <option value="">Where used: Off</option>
+              </select>
+            </div>
+
+            <div id="chart-tools" style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-secondary btn-xs" type="button" onclick="setZoom(zoom - 10)">&minus;</button>
+              <span class="tag tabular-nums" id="zoom-val">90%</span>
+              <button class="btn btn-secondary btn-xs" type="button" onclick="setZoom(zoom + 10)">+</button>
+              <button class="btn btn-ghost btn-xs" type="button" onclick="fitChart()">Fit</button>
+            </div>
+          </div>
+
+          <!-- Active Where-Used Banner -->
+          <div id="where-banner" style="display:none;"></div>
+
+          <div id="chart-view" class="chart-canvas">
+            <div class="tree-stage" id="tree-stage">
+              <div class="tree-scale" id="tree-scale"></div>
+            </div>
+          </div>
+
+          <div id="table-view" style="display:none;">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Unit</th>
+                    <th>Type</th>
+                    <th>Inheritance Summary</th>
+                    <th>People</th>
+                    <th>Products</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hierarchy-tbody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer" id="tbl-pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Centered Pop-Up Unit Inheritance Workspace (1 Modal Deep — Strict Epic Rules!) -->
+  <div class="overlay" id="unit-wizard-overlay" onclick="if(event.target===this) closeOverlay('unit-wizard-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2 class="modal-title" id="uw-title">Unit</h2>
+          <span id="uw-type"></span>
+          <span id="uw-status"></span>
+        </div>
+        <button class="icon-btn" type="button" onclick="closeOverlay('unit-wizard-overlay')">&times;</button>
+      </div>
+      <div class="modal-tabs" id="uw-tabs"></div>
+      <div class="modal-body" id="uw-body"></div>
+      <div class="modal-footer" id="uw-footer"></div>
+    </div>
+  </div>
+
+  <!-- Add Unit Modal -->
+  <div class="overlay" id="add-unit-overlay" onclick="if(event.target===this) closeOverlay('add-unit-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Add Unit</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('add-unit-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Parent<span class="req">*</span></label><select
+              class="form-select" id="au-parent"></select></div>
+          <div class="form-group"><label class="form-label">Type<span class="req">*</span></label><select
+              class="form-select" id="au-type">
+              <option>Sub-organisation</option>
+              <option selected>Unit</option>
+            </select></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Name<span class="req">*</span></label><input
+              class="form-input" id="au-name" placeholder="e.g. Main Branch, Lab A, Unit 2" /></div>
+          <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="au-loc"
+              placeholder="e.g. Floor 2, West Wing" /></div>
+        </div>
+        <div class="info-note" style="margin-top:10px;">New Units beneath a Sub-organisation inherit Products, People,
+          and Shift Schedule by default, and always receive all of their Sub-organisation's Modules.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('add-unit-overlay')">Cancel</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-secondary" type="button" onclick="commitNewUnit('Draft')">Save Draft</button>
+          <button class="btn btn-primary" type="button" onclick="commitNewUnit('Active')">Create &amp; Activate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unit Types Modal -->
+  <div class="overlay" id="unit-types-overlay" onclick="if(event.target===this) closeOverlay('unit-types-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Unit Types</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('unit-types-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="unit-types-body"></div>
+      <div class="modal-footer">
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button"
+            onclick="closeOverlay('unit-types-overlay')">Done</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('hierarchy', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'Hierarchy Management' }]);
+
+    let viewMode = 'chart', zoom = 90, didAutoFit = false, tPage = 1, tSize = 10;
+    let whereKind = '', whereId = '', whereLabel = '';
+    let traceUnitId = null, holdTimer = null, longPressFired = false;
+    let collapsed = new Set();
+
+    // Unit Workspace Draft State (Strict Epic Rules, 1 Modal Deep)
+    let wizardUnitId = null, wizardTab = 'details';
+    let draftInherit = { products: true, users: true, shifts: true };
+    let draftProducts = [], draftUsers = [], draftShiftSchedule = null, draftModules = [];
+    let wpSearch = '', wpFilter = 'all', wpInhSearch = '';
+    let wuSearch = '', wuRole = 'all', wuFilter = 'all', wuInhSearch = '';
+
+    function populateWhereUsed() {
+      const s = getState();
+      const sel = document.getElementById('where-used-sel');
+      sel.innerHTML = `
+        <option value="">Where used: Off</option>
+        <optgroup label="Products">
+          ${s.products.slice(0, 12).map(p => `<option value="product|${p.id}|${p.name}">Product: ${p.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="People">
+          ${s.users.slice(0, 10).map(u => `<option value="user|${u.id}|${u.name}">User: ${u.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Parameters (via Products)">
+          ${s.parameters.slice(0, 8).map(p => `<option value="parameter|${p.id}|${p.name}">Param: ${p.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Modules">
+          ${s.modules.filter(m => m.status === 'Active').map(m => `<option value="module|${m.id}|${m.name}">Module: ${m.name}</option>`).join('')}
+        </optgroup>
+      `;
+    }
+
+    function setWhereUsed(val) {
+      if (!val) { whereKind = ''; whereId = ''; whereLabel = ''; }
+      else { const [k, id, lbl] = val.split('|'); whereKind = k; whereId = id; whereLabel = lbl; traceUnitId = null; }
+      renderActiveView();
+    }
+    function clearWhereUsed() {
+      document.getElementById('where-used-sel').value = '';
+      setWhereUsed('');
+    }
+
+    function getInheritancePath(state, unitId) {
+      const focus = getUnitById(state, unitId);
+      if (!focus) return null;
+      const attrs = [
+        { key: 'products', label: 'Products' },
+        { key: 'users', label: 'People' },
+        { key: 'shifts', label: 'Shifts' },
+        { key: 'modules', label: 'Modules' }
+      ];
+      const sources = new Map();
+      attrs.forEach(a => {
+        const r = resolveUnitAttr(state, unitId, a.key);
+        if ((r.mode === 'inherit' || r.mode === 'always-inherit') && r.fromUnit && r.fromUnit.id !== unitId) {
+          if (!sources.has(r.fromUnit.id)) sources.set(r.fromUnit.id, []);
+          sources.get(r.fromUnit.id).push(a.label);
+        }
+      });
+      const children = new Map();
+      getDescendants(state, unitId).forEach(desc => {
+        attrs.forEach(a => {
+          const r = resolveUnitAttr(state, desc.id, a.key);
+          if ((r.mode === 'inherit' || r.mode === 'always-inherit') && r.fromUnit && r.fromUnit.id === unitId) {
+            if (!children.has(desc.id)) children.set(desc.id, []);
+            children.get(desc.id).push(a.label);
+          }
+        });
+      });
+      return { focus, sources, children };
+    }
+
+    function toggleInheritancePath(id) {
+      if (traceUnitId === id) { traceUnitId = null; }
+      else {
+        traceUnitId = id;
+        whereKind = ''; whereId = ''; whereLabel = '';
+        const sel = document.getElementById('where-used-sel'); if (sel) sel.value = '';
+        // Expand focused node and its ancestors so full path is visible
+        const s = getState();
+        collapsed.delete(id);
+        let cur = getUnitById(s, id);
+        while (cur && cur.parentId) { collapsed.delete(cur.parentId); cur = getUnitById(s, cur.parentId); }
+      }
+      renderActiveView();
+    }
+    function clearInheritancePath() { traceUnitId = null; renderActiveView(); }
+
+    function startNodeHold(e, id) {
+      if (e.button === 2) return;
+      longPressFired = false;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        longPressFired = true;
+        toggleInheritancePath(id);
+      }, 420);
+    }
+    function cancelNodeHold() { clearTimeout(holdTimer); }
+    function handleNodeClick(id) {
+      if (longPressFired) { longPressFired = false; return; }
+      openUnitWizard(id);
+    }
+
+    function setZoom(v) {
+      zoom = Math.max(30, Math.min(125, Math.round(v)));
+      document.getElementById('zoom-val').textContent = zoom + '%';
+      const el = document.getElementById('tree-scale');
+      const stage = document.getElementById('tree-stage');
+      if (!el || !stage) return;
+      const scale = zoom / 100;
+      el.style.transform = `scale(${scale})`;
+      const natW = el.scrollWidth || el.offsetWidth || 0;
+      const natH = el.scrollHeight || el.offsetHeight || 0;
+      stage.style.width = Math.ceil(natW * scale) + 'px';
+      stage.style.height = Math.ceil(natH * scale) + 'px';
+    }
+
+    function fitChart() {
+      const canvas = document.getElementById('chart-view');
+      const el = document.getElementById('tree-scale');
+      if (!canvas || !el) return;
+      const natW = el.scrollWidth || el.offsetWidth || 0;
+      const availW = Math.max(320, canvas.clientWidth - 48);
+      if (!natW) { setZoom(90); return; }
+      const ideal = Math.floor((availW / natW) * 100);
+      setZoom(Math.max(35, Math.min(95, ideal)));
+      canvas.scrollLeft = 0;
+    }
+
+    (function enableCanvasPan() {
+      const canvas = document.getElementById('chart-view');
+      let dragging = false, startX = 0, startY = 0, origL = 0, origT = 0;
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('.org-node, button')) return;
+        dragging = true; startX = e.clientX; startY = e.clientY;
+        origL = canvas.scrollLeft; origT = canvas.scrollTop;
+        canvas.classList.add('panning');
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        canvas.scrollLeft = origL - (e.clientX - startX);
+        canvas.scrollTop = origT - (e.clientY - startY);
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false; canvas.classList.remove('panning');
+      });
+    })();
+    function setView(m) {
+      viewMode = m;
+      document.getElementById('btn-chart').classList.toggle('active', m === 'chart');
+      document.getElementById('btn-table').classList.toggle('active', m === 'table');
+      document.getElementById('chart-view').style.display = m === 'chart' ? 'flex' : 'none';
+      document.getElementById('table-view').style.display = m === 'table' ? '' : 'none';
+      document.getElementById('chart-tools').style.display = m === 'chart' ? 'flex' : 'none';
+      renderActiveView();
+    }
+    function renderActiveView() { renderWhereBanner(); if (viewMode === 'table') renderTable(); else renderChart(); }
+
+    function renderWhereBanner() {
+      const el = document.getElementById('where-banner');
+      const s = getState();
+      if (traceUnitId) {
+        const path = getInheritancePath(s, traceUnitId);
+        if (!path) { el.style.display = 'none'; return; }
+        el.style.display = 'flex';
+        el.className = 'where-banner';
+        const upCnt = path.sources.size, dnCnt = path.children.size;
+        const parts = [];
+        if (upCnt) parts.push(`inherits from <strong>${upCnt} parent${upCnt === 1 ? '' : 's'}</strong>`);
+        if (dnCnt) parts.push(`<strong>${dnCnt} child unit${dnCnt === 1 ? '' : 's'}</strong> inherit from here`);
+        const summary = parts.length ? parts.join(' &middot; ') : 'uses its own settings (no active inheritance links)';
+        el.innerHTML = `
+          <div><strong>Inheritance Path:</strong> ${path.focus.name} &mdash; ${summary}</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn btn-primary btn-xs" type="button" onclick="openUnitWizard('${traceUnitId}')">Open Workspace</button>
+            <button class="btn btn-secondary btn-xs" type="button" onclick="clearInheritancePath()">Clear &times;</button>
+          </div>
+        `;
+        return;
+      }
+      if (!whereKind || !whereId) { el.style.display = 'none'; return; }
+      const res = getUnitsUsingEntity(s, whereKind, whereId);
+      const total = res.direct.size + res.inherited.size;
+      el.style.display = 'flex';
+      el.className = 'where-banner';
+
+      let msg = '';
+      if (whereKind === 'parameter') {
+        const prods = res.matchingProducts || [];
+        const pSample = prods.slice(0, 3).map(p => p.name).join(', ') + (prods.length > 3 ? ` +${prods.length - 3} more` : '');
+        msg = `<strong>Where Used:</strong> "${whereLabel}" is used in <strong>${prods.length} product${prods.length === 1 ? '' : 's'}</strong>${pSample ? ` (${pSample})` : ''} &rarr; reaches <strong>${total} ${total === 1 ? 'unit' : 'units'}</strong> (${res.direct.size} direct &middot; ${res.inherited.size} inherited)`;
+      } else {
+        msg = `<strong>Where Used:</strong> "${whereLabel}" applies to <strong>${total} ${total === 1 ? 'unit' : 'units'}</strong> (${res.direct.size} direct &middot; ${res.inherited.size} inherited)`;
+      }
+      el.innerHTML = `<div>${msg}</div><button class="btn btn-secondary btn-xs" type="button" onclick="clearWhereUsed()">Clear Highlight &times;</button>`;
+    }
+
+    function buildNode(state, u, q, whereRes, pathRes) {
+      ensureUnitMeta(u);
+      const kids = getChildUnits(state, u.id);
+      const isCol = collapsed.has(u.id);
+      const effP = getEffectiveProducts(state, u.id);
+      const effU = getEffectiveUsers(state, u.id);
+      const typeCls = u.type === 'Organisation' ? 'type-org' : u.type === 'Sub-organisation' ? 'type-suborg' : 'type-unit';
+
+      const isSearchMatch = q && (u.name.toLowerCase().includes(q) || (u.location || '').toLowerCase().includes(q));
+      let hiCls = '', hiTag = '', pathChip = '';
+      if (pathRes) {
+        if (pathRes.focus.id === u.id) {
+          hiCls = 'path-focus';
+          pathChip = `<div class="path-detail-chip path-detail-foc">Focused unit</div>`;
+        } else if (pathRes.sources.has(u.id)) {
+          hiCls = 'path-source';
+          pathChip = `<div class="path-detail-chip path-detail-src">&uarr; Source: ${pathRes.sources.get(u.id).join(', ')}</div>`;
+        } else if (pathRes.children.has(u.id)) {
+          hiCls = 'path-child';
+          pathChip = `<div class="path-detail-chip path-detail-chd">&darr; Inherits: ${pathRes.children.get(u.id).join(', ')}</div>`;
+        } else {
+          hiCls = 'dim';
+        }
+      } else if (whereRes) {
+        if (whereRes.direct.has(u.id)) { hiCls = 'where-direct'; hiTag = `<span class="own-pill" style="font-size:10px;">Own</span>`; }
+        else if (whereRes.inherited.has(u.id)) { hiCls = 'where-inh'; hiTag = `<span class="from-pill" style="font-size:10px;">&uarr; Inherited</span>`; }
+        else hiCls = 'dim';
+      }
+      const dimSearch = !whereRes && !pathRes && q && !isSearchMatch ? 'dim' : '';
+      const nodeIco = u.type === 'Organisation' ? ICONS.factory : u.type === 'Sub-organisation' ? ICONS.hierarchy : ICONS.modules;
+      const rightMeta = u.type === 'Organisation'
+        ? `<span>Root Org</span>`
+        : `<span>${effP.effective.length} products${effP.mode === 'inherit' ? ' &uarr;' : ''}</span>`;
+      const isTraced = traceUnitId === u.id;
+
+      return `
+        <li>
+          <div class="org-node ${typeCls} ${isSearchMatch ? 'match' : ''} ${hiCls} ${dimSearch}"
+               onclick="handleNodeClick('${u.id}')"
+               onpointerdown="startNodeHold(event, '${u.id}')"
+               onpointerup="cancelNodeHold()"
+               onpointerleave="cancelNodeHold()"
+               onpointercancel="cancelNodeHold()"
+               oncontextmenu="event.preventDefault(); toggleInheritancePath('${u.id}')"
+               title="Click to open Unit Workspace · Right-click or hold for inheritance path">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="display:inline-flex; align-items:center; gap:5px;">
+                <span style="width:14px; height:14px; color:var(--text-muted); display:inline-flex;">${nodeIco}</span>
+                <span class="tag mono-id" style="font-size:10.5px;">${u.code}</span>
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:4px;">
+                ${hiTag || statusPill(u.status)}
+                <button class="trace-btn ${isTraced ? 'active' : ''}" type="button"
+                        title="${isTraced ? 'Clear inheritance path' : 'Show inheritance path'}"
+                        aria-label="Show inheritance path"
+                        onpointerdown="event.stopPropagation()"
+                        onclick="event.stopPropagation(); toggleInheritancePath('${u.id}')">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>
+                </button>
+              </span>
+            </div>
+            <div class="node-name">${u.name}</div>
+            ${pathChip}
+            <div class="node-meta tabular-nums">
+              <span>${effU.effective.length} people${effU.mode === 'inherit' ? ' &uarr;' : ''}</span>
+              ${rightMeta}
+            </div>
+            ${kids.length ? `<button class="branch-btn" type="button" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); toggleBranch('${u.id}')">${isCol ? '+' : '&minus;'} ${kids.length}</button>` : ''}
+          </div>
+          ${kids.length && !isCol ? `<ul>${kids.map(k => buildNode(state, k, q, whereRes, pathRes)).join('')}</ul>` : ''}
+        </li>
+      `;
+    }
+
+    function toggleBranch(id) { if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id); renderChart(); }
+
+    function renderChart() {
+      const state = getState();
+      const q = (document.getElementById('unit-search').value || '').toLowerCase().trim();
+      const whereRes = (whereKind && whereId) ? getUnitsUsingEntity(state, whereKind, whereId) : null;
+      const pathRes = traceUnitId ? getInheritancePath(state, traceUnitId) : null;
+      const root = state.units.find(u => !u.parentId);
+      document.getElementById('tree-scale').innerHTML = `<ul class="org-tree">${buildNode(state, root, q, whereRes, pathRes)}</ul>`;
+      if (!didAutoFit) { didAutoFit = true; fitChart(); } else { setZoom(zoom); }
+    }
+
+    function renderTable() {
+      const state = getState();
+      const q = (document.getElementById('unit-search').value || '').toLowerCase();
+      const rows = [];
+      function walk(pid, depth) { state.units.filter(u => u.parentId === pid).forEach(u => { rows.push({ u: ensureUnitMeta(u), depth }); walk(u.id, depth + 1); }); }
+      walk(null, 0);
+      const filtered = rows.filter(({ u }) => !q || u.name.toLowerCase().includes(q) || (u.location || '').toLowerCase().includes(q));
+      const pg = paginate(filtered, tPage, tSize); tPage = pg.page;
+
+      document.getElementById('hierarchy-tbody').innerHTML = pg.items.map(({ u, depth }) => {
+        const effU = getEffectiveUsers(state, u.id);
+        const effP = getEffectiveProducts(state, u.id);
+        const effS = getEffectiveShifts(state, u.id);
+        const gaps = getUnitGaps(state, u.id);
+        const inhBadges = u.type === 'Organisation'
+          ? `<span class="tag">Root (Users only)</span>`
+          : `<div style="display:flex; gap:4px; flex-wrap:wrap;">
+               <span class="${effP.mode === 'inherit' ? 'from-pill' : 'own-pill'}">Prod: ${effP.mode === 'inherit' ? '&uarr; ' + effP.fromUnit?.code : 'Own'}</span>
+               <span class="${effS.mode === 'inherit' ? 'from-pill' : 'own-pill'}">Shift: ${effS.mode === 'inherit' ? '&uarr; ' + effS.fromUnit?.code : 'Own'}</span>
+             </div>`;
+        return `
+          <tr class="clickable-row" onclick="openUnitWizard('${u.id}')">
+            <td><div class="tree-cell" style="padding-left:${depth * 18}px;">${depth ? '<span class="tree-guide"></span>' : ''}<span class="cell-primary">${u.name}</span>${gaps.length ? `<span class="why-pill" style="font-size:10.5px;">${gaps.length} gap${gaps.length === 1 ? '' : 's'}</span>` : ''}</div></td>
+            <td>${typeTag(u.type)}</td>
+            <td>${inhBadges}</td>
+            <td class="tabular-nums">${effU.effective.length}</td>
+            <td class="tabular-nums">${u.type === 'Organisation' ? '&mdash;' : effP.effective.length}</td>
+            <td>${statusPill(u.status)}</td>
+            <td style="text-align:right;"><button class="btn btn-secondary btn-xs" type="button">Workspace</button></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('tbl-pager').innerHTML = renderPagerHtml(pg, tSize, 'goTPage', 'setTSize');
+    }
+    function goTPage(n) { tPage = n; renderTable(); }
+    function setTSize(n) { tSize = n; tPage = 1; renderTable(); }
+
+    /* ======================================================================
+       UNIT POP-UP INHERITANCE WORKSPACE (100% Aligned with Attribute & Module Epics)
+       ====================================================================== */
+    function openUnitWizard(id, tab = 'details') {
+      const s = getState(); const u = getUnitById(s, id); if (!u) return;
+      wizardUnitId = id;
+      // Root Organisation holds Users only — redirect invalid tabs to details
+      wizardTab = (u.type === 'Organisation' && !['details', 'users', 'child'].includes(tab)) ? 'details' : tab;
+      draftInherit = { products: u.inheritMode.products, users: u.inheritMode.users, shifts: u.inheritMode.shifts };
+      draftProducts = [...u.directProducts];
+      draftUsers = [...u.directUsers];
+      draftShiftSchedule = u.directShiftSchedule;
+      draftModules = [...u.directModules];
+      wpSearch = ''; wpFilter = 'all'; wpInhSearch = '';
+      wuSearch = ''; wuRole = 'all'; wuFilter = 'all'; wuInhSearch = '';
+      renderUnitWizard(); openOverlay('unit-wizard-overlay');
+    }
+    function switchWizardTab(t) { wizardTab = t; renderUnitWizard(); }
+
+    function setAttrMode(attr, isInherit) {
+      draftInherit[attr] = isInherit;
+      // AIN-AC-008: Unticking Inherit pre-fills Assigned Items with what the unit was inheriting!
+      if (!isInherit) {
+        const s = getState();
+        const cur = resolveUnitAttr(s, wizardUnitId, attr);
+        if (attr === 'products') draftProducts = [...cur.effective];
+        if (attr === 'users') draftUsers = [...cur.effective];
+        if (attr === 'shifts') draftShiftSchedule = cur.effective[0] || null;
+      }
+      renderUnitWizard();
+    }
+
+    function renderInheritBar(u, parent, attr, attrLabel) {
+      // AIN-AC-014 & AIN-AC-013: Root & Sub-orgs NEVER show an Inherit toggle!
+      if (u.type === 'Organisation') {
+        return `<div class="inh-bar"><div><strong>Root Organisation</strong><span class="cell-sub"> — tenant-wide users assigned directly (Root has no Products, Shift Schedule, or Modules)</span></div><span class="own-pill">Own</span></div>`;
+      }
+      if (u.type === 'Sub-organisation') {
+        return `<div class="inh-bar"><div><strong>Sub-organisation Assignment</strong><span class="cell-sub"> — always owned directly by ${u.name} (no inherit option)</span></div><span class="own-pill">Own</span></div>`;
+      }
+      const isInh = draftInherit[attr];
+      return `
+        <div class="inh-bar">
+          <div>
+            <strong style="font-size:13px;">${isInh ? `Inheriting ${attrLabel} from ${parent.name}` : `Own ${attrLabel} Override`}</strong>
+            <div class="cell-sub">${isInh ? `Live reference — cannot edit directly while inheriting` : `Replaces ${parent.name}'s ${attrLabel.toLowerCase()} for ${u.name}`}</div>
+          </div>
+          <div class="segmented">
+            <button type="button" class="${isInh ? 'active' : ''}" onclick="setAttrMode('${attr}', true)">&uarr; Inherit</button>
+            <button type="button" class="${!isInh ? 'active' : ''}" onclick="setAttrMode('${attr}', false)">Set Own</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderImpactPreview(s, u, attr) {
+      const notes = [];
+      const wasInh = u.type === 'Unit' ? u.inheritMode[attr] : false;
+      const nowInh = u.type === 'Unit' ? draftInherit[attr] : false;
+      const parent = u.parentId ? getUnitById(s, u.parentId) : null;
+
+      // 1. Mode switch preview on this unit (AIN-AC-008 / AIN-AC-009)
+      if (u.type === 'Unit' && wasInh !== nowInh && attr !== 'modules') {
+        if (nowInh) {
+          const pEff = parent ? resolveUnitAttr(s, parent.id, attr) : { effective: [] };
+          notes.push(`<strong>Switching to Inherit:</strong> Discards ${u.name}'s own ${attr} and inherits from <strong>${pEff.fromUnit?.name || parent?.name}</strong> (${pEff.effective.length} item${pEff.effective.length === 1 ? '' : 's'}).`);
+        } else {
+          notes.push(`<strong>Switching to Own Override:</strong> Detaches <strong>${u.name}</strong> from ${parent?.name} — future changes on ${parent?.name} will not affect ${u.name}.`);
+        }
+      }
+
+      // 2. Cascade impact on inheriting child units (AIN-AC-010, AIN-AC-024, AIN-AC-033, AIN-AC-043, MIN-AC-007)
+      const imp = getCascadeImpact(s, u.id, attr);
+      if (imp.affectedUnits.length) {
+        notes.push(`<strong>Cascade Impact:</strong> Saving updates <strong>${imp.affectedUnits.length} ${attr === 'modules' ? 'child' : 'inheriting child'} ${imp.affectedUnits.length === 1 ? 'unit' : 'units'}</strong> (${imp.affectedUnits.map(x => x.name).join(', ')}) — affecting <strong>${imp.affectedPeopleCount} people</strong>.`);
+      }
+
+      // 3. Extra Shift Schedule warning (AIN-AC-011 / AIN-AC-034)
+      if (attr === 'shifts') {
+        notes.push(`<strong>Shift Instance Generation:</strong> Changing this schedule updates where Shift Instances are generated from now on. Already generated Shift Instances are not affected.`);
+      }
+
+      if (!notes.length) return '';
+      return `<div class="impact-box">${notes.join('<div style="margin-top:6px;"></div>')}</div>`;
+    }
+
+    function renderUnitWizard() {
+      const s = getState(); const u = getUnitById(s, wizardUnitId);
+      const parent = u.parentId ? getUnitById(s, u.parentId) : null;
+      const subOrg = getOwningSubOrg(s, u.id);
+      const kids = getChildUnits(s, u.id);
+      const effP = getEffectiveProducts(s, u.id);
+      const effU = getEffectiveUsers(s, u.id);
+      const effS = getEffectiveShifts(s, u.id);
+      const effM = getEffectiveModules(s, u.id);
+      const gaps = getUnitGaps(s, u.id);
+
+      document.getElementById('uw-title').textContent = u.name;
+      document.getElementById('uw-type').innerHTML = typeTag(u.type);
+      document.getElementById('uw-status').innerHTML = statusPill(u.status);
+
+      // Dynamic Tabs per Epic Rules (Root = Users only!)
+      const tabs = u.type === 'Organisation'
+        ? [['details', 'Overview'], ['users', 'People'], ['child', '+ Child Site']]
+        : [['details', 'Overview'], ['products', 'Products'], ['users', 'People'], ['shifts', 'Shift Schedule'], ['modules', 'Modules'], ['child', '+ Child Unit']];
+      document.getElementById('uw-tabs').innerHTML = tabs.map(([key, lbl]) =>
+        `<button class="modal-tab ${wizardTab === key ? 'active' : ''}" onclick="switchWizardTab('${key}')">${lbl}</button>`
+      ).join('');
+
+      const body = document.getElementById('uw-body');
+      const foot = document.getElementById('uw-footer');
+
+      if (wizardTab === 'details') {
+        const shiftName = effS.effective[0] ? (SHIFT_SCHEDULES.find(x => x.id === effS.effective[0])?.name || 'Assigned') : 'None';
+        const sumCard = (tab, label, valText, res, isAlwaysMod) => `
+          <div class="inh-sum-card" onclick="switchWizardTab('${tab}')">
+            <div style="min-width:0;">
+              <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${label}</div>
+              <div style="font-size:13.5px; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" class="tabular-nums">${valText}</div>
+            </div>
+            ${isAlwaysMod
+            ? `<span class="from-pill" style="flex-shrink:0;">Always &uarr; ${res.fromUnit?.code || ''}</span>`
+            : (res.mode === 'inherit' && res.fromUnit
+              ? `<span class="from-pill" style="flex-shrink:0;">&uarr; from ${res.fromUnit.name}</span>`
+              : `<span class="own-pill" style="flex-shrink:0;">Own</span>`)}
+          </div>
+        `;
+        const canActivate = u.status === 'Draft' && effU.effective.length > 0 && (u.type === 'Organisation' || effS.effective.length > 0);
+        const missingAct = [];
+        if (!effU.effective.length) missingAct.push('assign users');
+        if (u.type !== 'Organisation' && !effS.effective.length) missingAct.push('assign a shift schedule');
+
+        body.innerHTML = `
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-lbl">Code</div><div class="kv-val mono-id">${u.code}</div></div>
+            <div class="kv-box"><div class="kv-lbl">Parent</div><div class="kv-val" style="font-size:13px;">${parent ? parent.name : 'Root'}</div></div>
+            <div class="kv-box"><div class="kv-lbl">Location</div><div class="kv-val" style="font-size:12.5px;">${u.location || '—'}</div></div>
+            <div class="kv-box"><div class="kv-lbl">Child Units</div><div class="kv-val tabular-nums">${kids.length}</div></div>
+          </div>
+
+          ${u.type === 'Organisation' ? `
+            <div class="info-note" style="margin-bottom:14px;">
+              <strong>Root Organisation Scope:</strong> Holds tenant-level Users only (${effU.effective.length} assigned). Products, Shift Schedules, and Modules are owned at the Sub-organisation level.
+            </div>
+          ` : `
+            <div class="form-label" style="margin-bottom:8px;">Inheritance Map (click any to configure)</div>
+            <div class="inh-summary-grid">
+              ${sumCard('products', 'Products', `${effP.effective.length} assigned`, effP, false)}
+              ${sumCard('users', 'People', `${effU.effective.length} people`, effU, false)}
+              ${sumCard('shifts', 'Shift Schedule', shiftName, effS, false)}
+              ${sumCard('modules', 'Modules', effM.effective.length ? `${effM.effective.length} enabled` : 'None', effM, u.type === 'Unit')}
+            </div>
+          `}
+
+          ${gaps.length ? `
+            <div class="impact-box" style="margin-top:0; margin-bottom:12px;">
+              <strong>Setup Gaps (${gaps.length}):</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                ${gaps.map(g => `<button type="button" class="btn btn-secondary btn-xs" onclick="switchWizardTab('${g.tab}')">Fix: ${g.label} &rarr;</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="form-group">
+            <div class="form-label">Child Units (${kids.length})</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${kids.length ? kids.map(k => `<button class="btn btn-secondary btn-xs" type="button" onclick="openUnitWizard('${k.id}')">${k.name} &rarr;</button>`).join('') : '<span class="cell-sub">No child units yet</span>'}
+            </div>
+          </div>
+        `;
+        foot.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            ${u.status === 'Draft'
+            ? (canActivate
+              ? `<button class="btn btn-primary" type="button" onclick="activateWizardUnit()">Activate Unit</button>`
+              : `<button class="btn btn-primary" type="button" disabled>Activate Unit</button><span class="why-pill">To activate: ${missingAct.join(' & ')}</span>`)
+            : ''}
+          </div>
+          <div class="modal-footer-right">
+            <button class="btn btn-primary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Done</button>
+          </div>
+        `;
+      } else if (wizardTab === 'products') {
+        const isInh = Boolean(u.type === 'Unit' && draftInherit.products);
+        const parentEff = parent ? resolveUnitAttr(s, parent.id, 'products') : { effective: [] };
+        // AIN-AC-038: ONLY products scoped to this unit's Owning Sub-organisation!
+        const scopedProds = getScopedProductsForUnit(s, u.id);
+        const q = wpSearch.toLowerCase();
+        const filtered = scopedProds.filter(p => {
+          if (wpFilter === 'selected' && !draftProducts.includes(p.id)) return false;
+          if (q && !p.name.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const inhQ = wpInhSearch.toLowerCase();
+        const inhProds = parentEff.effective.map(pid => s.products.find(x => x.id === pid)).filter(p => p && (!inhQ || p.name.toLowerCase().includes(inhQ)));
+
+        body.innerHTML = `
+          ${renderInheritBar(u, parent, 'products', 'Products')}
+          ${isInh ? `
+            <div class="picker-box">
+              <div class="picker-bar">
+                <strong style="font-size:12px;">Inherited Products (${parentEff.effective.length})</strong>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  ${parentEff.effective.length > 5 ? `<div class="search-box" style="max-width:190px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${wpInhSearch}" placeholder="Filter inherited..." oninput="wpInhSearch=this.value; renderUnitWizard()" /></div>` : ''}
+                  <button class="btn btn-secondary btn-xs" type="button" onclick="setAttrMode('products', false)">Set Own Override</button>
+                </div>
+              </div>
+              <div class="picker-list">
+                ${inhProds.map(p => `<div class="inh-row is-inherited">
+                  <span><strong>${p.name}</strong> <span class="cell-sub">(${p.variants.length}v)</span></span>
+                  <span class="from-pill">&uarr; from ${parentEff.fromUnit ? parentEff.fromUnit.name : parent.name}</span>
+                </div>`).join('') || `<div style="padding:18px; text-align:center;" class="cell-sub">No inherited products</div>`}
+              </div>
+            </div>
+          ` : `
+            <div class="info-note" style="margin-bottom:10px;">Showing <strong>${scopedProds.length} products</strong> scoped to <strong>${subOrg ? subOrg.name : u.name}</strong> (products from other Sub-organisations cannot be assigned here).</div>
+            <div class="picker-box">
+              <div class="picker-bar">
+                <div class="search-box" style="max-width:230px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" value="${wpSearch}" placeholder="Search ${scopedProds.length} products..." oninput="wpSearch=this.value; renderUnitWizard()" />
+                </div>
+                <div class="segmented">
+                  <button class="${wpFilter === 'all' ? 'active' : ''}" type="button" onclick="wpFilter='all'; renderUnitWizard()">All (${scopedProds.length})</button>
+                  <button class="${wpFilter === 'selected' ? 'active' : ''}" type="button" onclick="wpFilter='selected'; renderUnitWizard()">Assigned (${draftProducts.length})</button>
+                </div>
+              </div>
+              <div class="picker-list">
+                ${filtered.map(p => {
+          const on = draftProducts.includes(p.id);
+          return `<label class="picker-row ${on ? 'checked' : ''}">
+                    <span class="picker-row-left"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleDP('${p.id}')" /><strong>${p.name}</strong>${p.status === 'Draft' ? '<span class="pill pill-draft" style="font-size:10px;">Draft</span>' : ''}</span>
+                    <span style="display:flex; gap:6px; align-items:center;">${on ? '<span class="own-pill">Own</span>' : ''}<span class="tag tabular-nums">${p.variants.length}v</span></span>
+                  </label>`;
+        }).join('') || `<div style="padding:18px; text-align:center;" class="cell-sub">No matching products scoped to ${subOrg?.name || u.name}</div>`}
+              </div>
+              <div class="picker-foot">
+                <span class="tabular-nums"><strong>${draftProducts.length}</strong> assigned</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-ghost btn-xs" type="button" onclick="bulkSelectFilteredProds()">Select visible (${filtered.length})</button>
+                  <button class="btn btn-ghost btn-xs" type="button" onclick="draftProducts=[]; renderUnitWizard()">Clear</button>
+                </div>
+              </div>
+            </div>
+          `}
+          ${renderImpactPreview(s, u, 'products')}
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Cancel</button>
+          <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="saveUnitTab('products')">Save Products</button></div>
+        `;
+      } else if (wizardTab === 'users') {
+        const isInh = Boolean(u.type === 'Unit' && draftInherit.users);
+        const parentEff = parent ? resolveUnitAttr(s, parent.id, 'users') : { effective: [] };
+        const q = wuSearch.toLowerCase();
+        const filtered = s.users.filter(usr => {
+          if (wuRole !== 'all' && usr.role !== wuRole) return false;
+          if (wuFilter === 'selected' && !draftUsers.includes(usr.id)) return false;
+          if (q && !usr.name.toLowerCase().includes(q) && !usr.email.toLowerCase().includes(q) && !usr.empId.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const inhQ = wuInhSearch.toLowerCase();
+        const inhUsers = parentEff.effective.map(uid => s.users.find(x => x.id === uid)).filter(usr => usr && (!inhQ || usr.name.toLowerCase().includes(inhQ) || usr.role.toLowerCase().includes(inhQ)));
+
+        // Strict XOR (AIN-AC-023): while inheriting, view-only list (cannot add local extras without switching to Own!)
+        body.innerHTML = `
+          ${renderInheritBar(u, parent, 'users', 'People')}
+          ${isInh ? `
+            <div class="picker-box">
+              <div class="picker-bar">
+                <strong style="font-size:12px;">Inherited People (${parentEff.effective.length})</strong>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <div class="search-box" style="max-width:190px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${wuInhSearch}" placeholder="Filter inherited..." oninput="wuInhSearch=this.value; renderUnitWizard()" /></div>
+                  <button class="btn btn-secondary btn-xs" type="button" onclick="setAttrMode('users', false)">Set Own Override</button>
+                </div>
+              </div>
+              <div class="picker-list">
+                ${inhUsers.map(usr => `<div class="inh-row is-inherited">
+                  <span><strong>${usr.name}</strong> <span class="cell-sub">${usr.role} &middot; ${usr.empId}</span></span>
+                  <span class="from-pill">&uarr; from ${parentEff.fromUnit ? parentEff.fromUnit.name : parent.name}</span>
+                </div>`).join('') || `<div style="padding:18px; text-align:center;" class="cell-sub">No inherited users</div>`}
+              </div>
+            </div>
+          ` : `
+            <div class="picker-box">
+              <div class="picker-bar">
+                <div class="search-box" style="max-width:200px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" value="${wuSearch}" placeholder="Search ${s.users.length} people..." oninput="wuSearch=this.value; renderUnitWizard()" />
+                </div>
+                <select class="filter-select" style="height:28px; font-size:12px;" onchange="wuRole=this.value; renderUnitWizard()">
+                  <option value="all">All roles</option>
+                  ${s.roles.map(r => `<option value="${r.name}" ${wuRole === r.name ? 'selected' : ''}>${r.name}</option>`).join('')}
+                </select>
+                <div class="segmented">
+                  <button class="${wuFilter === 'all' ? 'active' : ''}" type="button" onclick="wuFilter='all'; renderUnitWizard()">All</button>
+                  <button class="${wuFilter === 'selected' ? 'active' : ''}" type="button" onclick="wuFilter='selected'; renderUnitWizard()">Assigned (${draftUsers.length})</button>
+                </div>
+              </div>
+              <div class="picker-list">
+                ${filtered.map(usr => {
+          const on = draftUsers.includes(usr.id);
+          return `<label class="picker-row ${on ? 'checked' : ''}">
+                    <span class="picker-row-left"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleDU('${usr.id}')" /><strong>${usr.name}</strong><span class="cell-sub">${usr.empId}</span></span>
+                    <span style="display:flex; gap:6px; align-items:center;">${on ? '<span class="own-pill">Own</span>' : ''}<span class="tag">${usr.role}</span></span>
+                  </label>`;
+        }).join('') || `<div style="padding:16px; text-align:center;" class="cell-sub">No matching users</div>`}
+              </div>
+            </div>
+          `}
+          ${renderImpactPreview(s, u, 'users')}
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Cancel</button>
+          <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="saveUnitTab('users')">Save People</button></div>
+        `;
+      } else if (wizardTab === 'shifts') {
+        // AIN-AC-029 & AIN-AC-030: At most ONE Active Shift Schedule scoped to Owning Sub-org!
+        const isInh = Boolean(u.type === 'Unit' && draftInherit.shifts);
+        const parentEff = parent ? resolveUnitAttr(s, parent.id, 'shifts') : { effective: [] };
+        const scopedSchedules = getScopedShiftSchedulesForUnit(s, u.id);
+        const inhSched = parentEff.effective[0] ? SHIFT_SCHEDULES.find(x => x.id === parentEff.effective[0]) : null;
+
+        body.innerHTML = `
+          ${renderInheritBar(u, parent, 'shifts', 'Shift Schedule')}
+          <div class="picker-box">
+            <div class="picker-list">
+              ${isInh ? (inhSched ? `
+                <div class="inh-row is-inherited">
+                  <div><strong>${inhSched.name}</strong><div class="cell-sub">${inhSched.pattern}</div></div>
+                  <span class="from-pill">&uarr; from ${parentEff.fromUnit ? parentEff.fromUnit.name : parent.name}</span>
+                </div>` : `<div style="padding:18px; text-align:center;" class="cell-sub">Parent has no Shift Schedule assigned (no Shift Instances generated)</div>`)
+            : `
+                <label class="picker-row ${!draftShiftSchedule ? 'checked' : ''}">
+                  <span class="picker-row-left"><input type="radio" name="unit-ss" ${!draftShiftSchedule ? 'checked' : ''} onchange="draftShiftSchedule=null; renderUnitWizard()" /><div><strong>None (Empty)</strong><div class="cell-sub">No Shift Instances generated for this unit</div></div></span>
+                </label>
+                ${scopedSchedules.map(ss => `
+                  <label class="picker-row ${draftShiftSchedule === ss.id ? 'checked' : ''}">
+                    <span class="picker-row-left"><input type="radio" name="unit-ss" ${draftShiftSchedule === ss.id ? 'checked' : ''} onchange="draftShiftSchedule='${ss.id}'; renderUnitWizard()" /><div><strong>${ss.name}</strong><div class="cell-sub">${ss.pattern}</div></div></span>
+                    ${draftShiftSchedule === ss.id ? '<span class="own-pill">Assigned</span>' : '<span class="tag">Active</span>'}
+                  </label>
+                `).join('')}
+              `}
+            </div>
+          </div>
+          ${renderImpactPreview(s, u, 'shifts')}
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Cancel</button>
+          <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="saveUnitTab('shifts')">Save Shift Schedule</button></div>
+        `;
+      } else if (wizardTab === 'modules') {
+        // Module Inheritance Epic (MIN-AC-001, MIN-AC-011, MIN-AC-012):
+        // Sub-orgs OWN their modules; Units ALWAYS inherit ALL modules from Owning Sub-org (NO switch!)
+        const optedIn = s.modules.filter(m => m.status === 'Active');
+        if (u.type === 'Unit') {
+          const mods = subOrg ? subOrg.directModules : [];
+          body.innerHTML = `
+            <div class="inh-bar">
+              <div>
+                <strong style="font-size:13px;">Always inherited from ${subOrg ? subOrg.name : 'Sub-organisation'}</strong>
+                <div class="cell-sub">Units beneath a Sub-organisation always receive all of its enabled modules.</div>
+              </div>
+              <span class="from-pill">Always &uarr; ${subOrg ? subOrg.name : ''}</span>
+            </div>
+            <div class="picker-box">
+              <div class="picker-list">
+                ${mods.map(mid => {
+            const m = s.modules.find(x => x.id === mid); if (!m) return '';
+            return `<div class="inh-row is-inherited">
+                    <div><strong>${m.name}</strong><div class="cell-sub">${m.desc}</div></div>
+                    <span class="from-pill">&uarr; from ${subOrg.name}</span>
+                  </div>`;
+          }).join('') || `<div style="padding:18px; text-align:center;" class="cell-sub">No modules enabled on ${subOrg?.name}. Enable them on ${subOrg?.name} first.</div>`}
+              </div>
+            </div>
+          `;
+          foot.innerHTML = `
+            ${subOrg ? `<button class="btn btn-secondary" type="button" onclick="openUnitWizard('${subOrg.id}', 'modules')">Open ${subOrg.name} Modules &rarr;</button>` : '<span></span>'}
+            <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Done</button></div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="inh-bar">
+              <div>
+                <strong style="font-size:13px;">Sub-organisation Modules</strong>
+                <div class="cell-sub">Only tenant opted-in modules can be assigned. Every unit under ${u.name} automatically receives them.</div>
+              </div>
+              <span class="own-pill">Own</span>
+            </div>
+            <div class="picker-box">
+              <div class="picker-list">
+                ${optedIn.map(m => {
+            const on = draftModules.includes(m.id);
+            return `<label class="picker-row ${on ? 'checked' : ''}">
+                    <span class="picker-row-left"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleDM('${m.id}')" /><div><strong>${m.name}</strong><div class="cell-sub">${m.desc}</div></div></span>
+                    ${on ? '<span class="own-pill">Enabled</span>' : statusPill('Inactive')}
+                  </label>`;
+          }).join('')}
+              </div>
+            </div>
+            ${renderImpactPreview(s, u, 'modules')}
+          `;
+          foot.innerHTML = `
+            <button class="btn btn-secondary" type="button" onclick="closeOverlay('unit-wizard-overlay')">Cancel</button>
+            <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="saveUnitTab('modules')">Save Modules</button></div>
+          `;
+        }
+      } else {
+        const isRoot = u.type === 'Organisation';
+        body.innerHTML = `
+          <div class="form-row-2">
+            <div class="form-group"><label class="form-label">Child Unit Name<span class="req">*</span></label><input class="form-input" id="ch-name" placeholder="${isRoot ? 'e.g. Regional Branch' : 'e.g. Main Branch, Lab A, Unit 2'}" /></div>
+            <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="ch-type"><option ${isRoot ? 'selected' : ''}>Sub-organisation</option><option ${!isRoot ? 'selected' : ''}>Unit</option></select></div>
+          </div>
+          <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="ch-loc" placeholder="e.g. Floor 2, West Wing" /></div>
+          <div class="info-note">${isRoot ? 'New Sub-organisations start with empty assignments (AIN-AC-002).' : `Inherits Products, People, and Shift Schedule from <strong>${u.name}</strong> by default (AIN-AC-001).`}</div>
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="switchWizardTab('details')">Cancel</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" type="button" onclick="createChild('Draft')">Save Draft</button>
+            <button class="btn btn-primary" type="button" onclick="createChild('Active')">Create &amp; Activate</button>
+          </div>
+        `;
+      }
+    }
+
+    function toggleDP(pid) { const i = draftProducts.indexOf(pid); if (i >= 0) draftProducts.splice(i, 1); else draftProducts.push(pid); renderUnitWizard(); }
+    function bulkSelectFilteredProds() {
+      const s = getState(); const q = wpSearch.toLowerCase();
+      getScopedProductsForUnit(s, wizardUnitId).filter(p => !q || p.name.toLowerCase().includes(q)).forEach(p => { if (!draftProducts.includes(p.id)) draftProducts.push(p.id); });
+      renderUnitWizard();
+    }
+    function toggleDU(uid) { const i = draftUsers.indexOf(uid); if (i >= 0) draftUsers.splice(i, 1); else draftUsers.push(uid); renderUnitWizard(); }
+    function toggleDM(mid) { const i = draftModules.indexOf(mid); if (i >= 0) draftModules.splice(i, 1); else draftModules.push(mid); renderUnitWizard(); }
+
+    function syncUserUnitIndex(s) {
+      s.users.forEach(usr => {
+        usr.units = s.units.filter(u => !u.inheritMode?.users && (u.directUsers || []).includes(usr.id)).map(u => u.id);
+      });
+    }
+
+    function saveUnitTab(attr) {
+      const s = getState(); const u = getUnitById(s, wizardUnitId);
+      if (attr !== 'modules' && u.type === 'Unit') u.inheritMode[attr] = Boolean(draftInherit[attr]);
+      if (attr === 'products') u.directProducts = u.inheritMode.products ? [] : [...draftProducts];
+      if (attr === 'users') {
+        u.directUsers = u.inheritMode.users ? [] : [...draftUsers];
+        syncUserUnitIndex(s);
+      }
+      if (attr === 'shifts') u.directShiftSchedule = u.inheritMode.shifts ? null : draftShiftSchedule;
+      if (attr === 'modules' && u.type === 'Sub-organisation') u.directModules = [...draftModules];
+      saveState(s);
+      const imp = getCascadeImpact(s, u.id, attr);
+      showToast(imp.affectedUnits.length ? `Saved & cascaded to ${imp.affectedUnits.length} child units` : `Saved ${attr} for ${u.name}`);
+      renderActiveView(); renderUnitWizard();
+    }
+
+    function activateWizardUnit() {
+      const s = getState(); const u = getUnitById(s, wizardUnitId);
+      u.status = 'Active'; saveState(s); showToast(`${u.name} activated`); renderActiveView(); renderUnitWizard();
+    }
+
+    function createChild(st) {
+      const name = document.getElementById('ch-name').value.trim(); if (!name) { showToast('Enter name'); return; }
+      const s = getState(); const id = 'u-' + Date.now();
+      const type = document.getElementById('ch-type').value;
+      const isUnit = type === 'Unit';
+      s.units.push({
+        id, name, code: name.slice(0, 2).toUpperCase(), type, parentId: wizardUnitId, status: st,
+        location: document.getElementById('ch-loc').value.trim(),
+        directUsers: [], directProducts: [], directModules: [], directShiftSchedule: null,
+        inheritMode: { products: isUnit, users: isUnit, shifts: isUnit }
+      });
+      saveState(s); showToast(`Created "${name}"`); renderActiveView(); openUnitWizard(id);
+    }
+
+    function openAddUnitModal() {
+      const s = getState();
+      document.getElementById('au-parent').innerHTML = s.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      document.getElementById('au-name').value = ''; document.getElementById('au-loc').value = '';
+      openOverlay('add-unit-overlay');
+    }
+    function commitNewUnit(st) {
+      const name = document.getElementById('au-name').value.trim(); if (!name) { showToast('Enter name'); return; }
+      const s = getState(); const type = document.getElementById('au-type').value;
+      const isUnit = type === 'Unit';
+      s.units.push({
+        id: 'u-' + Date.now(), name, code: name.slice(0, 2).toUpperCase(), type,
+        parentId: document.getElementById('au-parent').value, status: st,
+        location: document.getElementById('au-loc').value.trim(),
+        directUsers: [], directProducts: [], directModules: [], directShiftSchedule: null,
+        inheritMode: { products: isUnit, users: isUnit, shifts: isUnit }
+      });
+      saveState(s); closeOverlay('add-unit-overlay'); showToast(`Unit "${name}" created`); renderActiveView();
+    }
+    function openUnitTypesModal() {
+      const s = getState();
+      document.getElementById('unit-types-body').innerHTML = s.unitTypes.map(t => `<div class="picker-row" style="cursor:default;"><strong>${t.name}</strong><span class="tag">${t.system ? 'System' : 'Custom'}</span></div>`).join('');
+      openOverlay('unit-types-overlay');
+    }
+
+    populateWhereUsed();
+    const _hp = new URLSearchParams(window.location.search);
+    if (_hp.get('whereKind') && _hp.get('whereId')) {
+      whereKind = _hp.get('whereKind'); whereId = _hp.get('whereId'); whereLabel = _hp.get('whereLabel') || whereId;
+    }
+    renderActiveView();
+    if (_hp.get('action') === 'add') openAddUnitModal();
+    if (_hp.get('unit')) openUnitWizard(_hp.get('unit'), _hp.get('tab') || 'details');
+  </script>
+</body>
+
+</html>

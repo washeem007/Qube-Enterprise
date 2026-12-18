@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Test Groups — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .tg-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .tg-card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-top: 10px; border-top: 1px solid var(--border); margin-top: auto;
+    }
+    .toolbar-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* Scale-Proof Ordered Test Sequence List (Clean for 3 tests OR 30 tests!) */
+    .seq-box {
+      border: 1px solid var(--border); border-radius: 9px; background: var(--bg-subtle); overflow: hidden;
+    }
+    .seq-search-bar {
+      padding: 7px 10px; background: #FFF; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .seq-search-bar input {
+      border: none; outline: none; background: transparent; font-size: 12px; width: 100%; color: var(--text-primary);
+    }
+    .seq-items { max-height: 230px; overflow-y: auto; }
+    .seq-row {
+      padding: 7px 11px; border-bottom: 1px solid var(--border); background: #FFF;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px;
+    }
+    .seq-row:last-child { border-bottom: none; }
+    .seq-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .seq-idx {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; color: var(--text-muted); width: 20px; flex-shrink: 0;
+    }
+    .seq-name { font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seq-more-bar {
+      width: 100%; padding: 7px 11px; border: none; border-top: 1px solid var(--border);
+      background: var(--bg-subtle); color: #2D436E; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left;
+    }
+    .seq-more-bar:hover { background: var(--bg-hover); }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Test Groups</h1>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-lg" type="button" onclick="openTGModal(null)">+ New Test Group</button>
+          </div>
+        </div>
+
+        <div class="toolbar-strip">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="tg-search" placeholder="Search test groups..." oninput="tgPage=1; renderTGs()" />
+            </div>
+            <select class="filter-select" id="tg-status" onchange="tgPage=1; renderTGs()">
+              <option value="all">All statuses</option><option>Active</option><option>Draft</option>
+            </select>
+          </div>
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button id="tg-v-cards" class="active" type="button" onclick="setTGView('cards')">Cards</button>
+            <button id="tg-v-table" type="button" onclick="setTGView('table')">Table</button>
+          </div>
+        </div>
+
+        <!-- Scale-Proof Test Group Cards -->
+        <div id="tg-cards-wrap" class="vcard-grid"></div>
+
+        <!-- Compact Table View (for 100+ groups) -->
+        <div class="card" id="tg-table-card" style="display:none;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Test Group</th><th>Unit Context</th><th>Tests Included</th><th>Status</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="tg-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="tg-pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Test Group Modal (Scale-Ready Active Tests Picker) -->
+  <div class="overlay" id="tg-overlay" onclick="if(event.target===this) closeOverlay('tg-overlay')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tgm-title">New Test Group</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('tg-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="tgm-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('tg-overlay')">Cancel</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-secondary" type="button" onclick="saveTG('Draft')">Save Draft</button>
+          <button class="btn btn-primary" type="button" onclick="saveTG('Active')">Save &amp; Activate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('groups', [{ label: 'Quality', href: 'index.html' }, { label: 'Test Groups' }]);
+
+    let tgPage = 1, tgSize = 10, tgView = 'cards', tgDraft = null;
+    const expandedGroups = new Set();
+    const seqFilters = {};
+
+    function setTGView(v) {
+      tgView = v;
+      document.getElementById('tg-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('tg-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('tg-cards-wrap').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('tg-table-card').style.display = v === 'table' ? '' : 'none';
+      renderTGs();
+    }
+
+    function toggleGroupExpand(gid) {
+      if (expandedGroups.has(gid)) { expandedGroups.delete(gid); delete seqFilters[gid]; }
+      else expandedGroups.add(gid);
+      renderTGs();
+    }
+
+    function filterGroupSeq(gid, val) {
+      seqFilters[gid] = val;
+      const box = document.getElementById('seq-items-' + gid);
+      if (!box) return;
+      const s = getQState();
+      const g = s.testGroups.find(x => x.id === gid);
+      if (!g) return;
+      const q = (val || '').toLowerCase();
+      const rows = g.testIds
+        .map((id, idx) => ({ idx: idx + 1, t: s.tests.find(x => x.id === id) }))
+        .filter(x => x.t && (!q || x.t.name.toLowerCase().includes(q) || x.t.scope.toLowerCase().includes(q)));
+      box.innerHTML = rows.map(x => `
+        <div class="seq-row">
+          <div class="seq-left">
+            <span class="seq-idx">${String(x.idx).padStart(2, '0')}</span>
+            <span class="seq-name">${x.t.name}</span>
+          </div>
+          <span class="cell-sub tabular-nums" style="flex-shrink:0;">${x.t.scope === 'Product' ? 'Product · ' : ''}${(x.t.params||[]).length}p</span>
+        </div>
+      `).join('') || `<div style="padding:14px; text-align:center; font-size:12px; color:var(--text-muted);">No matching tests</div>`;
+    }
+
+    function renderTGs() {
+      const s = getQState();
+      const q = (document.getElementById('tg-search').value || '').toLowerCase();
+      const st = document.getElementById('tg-status').value;
+      const list = s.testGroups.filter(g => (s.unitScope === 'all' || g.unitId === s.unitScope) && (st==='all'||g.status===st) && (!q||g.name.toLowerCase().includes(q)));
+
+      if (tgView === 'cards') {
+        document.getElementById('tg-cards-wrap').innerHTML = list.length ? list.map(g => {
+          const u = getQUnit(s, g.unitId);
+          const tests = g.testIds.map((id, idx) => ({ idx: idx + 1, t: s.tests.find(t => t.id === id) })).filter(x => x.t);
+          const totalParams = tests.reduce((n, x) => n + (x.t.params ? x.t.params.length : 0), 0);
+          const accent = g.status === 'Active' ? 'vcard-green' : 'vcard-amber';
+          const isExp = expandedGroups.has(g.id);
+          const hasMore = tests.length > 3;
+          const sq = (seqFilters[g.id] || '').toLowerCase();
+          const shown = isExp
+            ? tests.filter(x => !sq || x.t.name.toLowerCase().includes(sq) || x.t.scope.toLowerCase().includes(sq))
+            : tests.slice(0, 3);
+
+          const seqHtml = tests.length ? `
+            <div class="seq-box" onclick="event.stopPropagation()">
+              ${isExp && tests.length > 6 ? `
+                <div class="seq-search-bar">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input value="${seqFilters[g.id] || ''}" placeholder="Filter ${tests.length} tests in group..." oninput="filterGroupSeq('${g.id}', this.value)" />
+                </div>
+              ` : ''}
+              <div class="seq-items" id="seq-items-${g.id}">
+                ${shown.map(x => `
+                  <div class="seq-row">
+                    <div class="seq-left">
+                      <span class="seq-idx">${String(x.idx).padStart(2, '0')}</span>
+                      <span class="seq-name">${x.t.name}</span>
+                    </div>
+                    <span class="cell-sub tabular-nums" style="flex-shrink:0;">${x.t.scope === 'Product' ? 'Product · ' : ''}${(x.t.params||[]).length}p</span>
+                  </div>
+                `).join('')}
+              </div>
+              ${hasMore ? `
+                <button type="button" class="seq-more-bar" onclick="toggleGroupExpand('${g.id}')">
+                  <span>${isExp ? '&#9652; Show less' : '&#9656; See all ' + tests.length + ' tests (+' + (tests.length - 3) + ' more)'}</span>
+                  <span class="cell-sub tabular-nums">${tests.length} total</span>
+                </button>
+              ` : ''}
+            </div>
+          ` : `<div class="cell-sub" style="padding:10px 0;">No tests assigned yet</div>`;
+
+          return `
+            <div class="vcard ${accent}">
+              <div class="tg-card-head">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:15px;">${g.name}</strong>
+                    ${qStatusPill(g.status)}
+                  </div>
+                  <div style="margin-top:5px; display:flex; align-items:center; gap:6px;">
+                    <span class="tag">${u.name}</span>
+                    <span class="cell-sub">${u.parent}</span>
+                  </div>
+                </div>
+                <span class="tag tabular-nums" style="font-weight:700;">${tests.length} tests</span>
+              </div>
+
+              ${seqHtml}
+
+              <div class="tg-card-foot">
+                <span class="cell-sub tabular-nums">${totalParams} total parameters</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="openTGModal('${g.id}')">Edit Group</button>
+                  ${g.status === 'Active' ? `<a href="execution.html?tab=start" class="btn btn-primary btn-sm">Start &rarr;</a>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="card" style="grid-column:1/-1; padding:36px; text-align:center; color:var(--text-muted);">No test groups match your filter</div>`;
+      } else {
+        const pg = paginate(list, tgPage, tgSize); tgPage = pg.page;
+        document.getElementById('tg-tbody').innerHTML = pg.items.map(g => {
+          const u = getQUnit(s, g.unitId);
+          const names = g.testIds.map(id => (s.tests.find(t => t.id === id) || {}).name).filter(Boolean);
+          return `
+            <tr class="clickable-row" onclick="openTGModal('${g.id}')">
+              <td class="cell-primary">${g.name}</td>
+              <td><span class="tag">${u.name}</span></td>
+              <td>
+                <span class="tabular-nums" style="font-weight:600;">${names.length} tests</span>
+                <span class="cell-sub"> — ${names.slice(0,2).join(', ')}${names.length > 2 ? ` +${names.length - 2} more` : ''}</span>
+              </td>
+              <td>${qStatusPill(g.status)}</td>
+              <td style="text-align:right;"><button class="btn btn-secondary btn-xs" type="button">Edit</button></td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="5" style="text-align:center; padding:26px; color:var(--text-muted);">No test groups</td></tr>`;
+        document.getElementById('tg-pager').innerHTML = renderPagerHtml(pg, tgSize, 'goTGPage', 'setTGSize');
+      }
+    }
+    function goTGPage(n) { tgPage = n; renderTGs(); }
+    function setTGSize(n) { tgSize = n; tgPage = 1; renderTGs(); }
+
+    function openTGModal(id) {
+      const s = getQState(); const ex = id ? s.testGroups.find(x => x.id === id) : null;
+      tgDraft = ex
+        ? { id: ex.id, name: ex.name, unitId: ex.unitId, testIds: [...ex.testIds], search: '', onlySel: false }
+        : { id: null, name: '', unitId: s.units[0].id, testIds: [], search: '', onlySel: false };
+      document.getElementById('tgm-title').textContent = ex ? ex.name : 'New Test Group';
+      renderTGModal(); openOverlay('tg-overlay');
+    }
+    function renderTGModal() {
+      const s = getQState();
+      const activeTests = s.tests.filter(t => t.status === 'Active');
+      const q = tgDraft.search.toLowerCase();
+      const filt = activeTests.filter(t => (!q || t.name.toLowerCase().includes(q)) && (!tgDraft.onlySel || tgDraft.testIds.includes(t.id)));
+      document.getElementById('tgm-body').innerHTML = `
+        <div class="form-row-2" style="margin-bottom:12px;">
+          <div class="form-group" style="margin:0;"><label class="form-label">Group Name<span class="req">*</span></label><input class="form-input" id="tgm-name" value="${tgDraft.name}" oninput="tgDraft.name=this.value" placeholder="e.g. Daily Opening Checklist" /></div>
+          <div class="form-group" style="margin:0;"><label class="form-label">Unit<span class="req">*</span></label><select class="form-select" onchange="tgDraft.unitId=this.value">${s.units.map(u => `<option value="${u.id}" ${tgDraft.unitId===u.id?'selected':''}>${u.name} — ${u.parent}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-label">Included Active Tests (${tgDraft.testIds.length})</div>
+        <div class="picker-box">
+          <div class="picker-bar">
+            <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${tgDraft.search}" placeholder="Search active tests..." oninput="tgDraft.search=this.value; renderTGModal()" /></div>
+            <div class="segmented">
+              <button type="button" class="${!tgDraft.onlySel?'active':''}" onclick="tgDraft.onlySel=false; renderTGModal()">All (${activeTests.length})</button>
+              <button type="button" class="${tgDraft.onlySel?'active':''}" onclick="tgDraft.onlySel=true; renderTGModal()">Selected (${tgDraft.testIds.length})</button>
+            </div>
+          </div>
+          <div class="picker-list">
+            ${filt.map(t => `<label class="picker-row ${tgDraft.testIds.includes(t.id)?'checked':''}">
+              <span class="picker-row-left"><input type="checkbox" ${tgDraft.testIds.includes(t.id)?'checked':''} onchange="toggleTGTest('${t.id}')" /><strong>${t.name}</strong></span>
+              <span class="tag">${t.scope} · ${(t.params||[]).length}p</span>
+            </label>`).join('') || `<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:12.5px;">No matching active tests</div>`}
+          </div>
+        </div>
+      `;
+    }
+    function toggleTGTest(tid) { const i = tgDraft.testIds.indexOf(tid); if (i >= 0) tgDraft.testIds.splice(i, 1); else tgDraft.testIds.push(tid); renderTGModal(); }
+    function saveTG(st) {
+      if (!tgDraft.name.trim()) { showToast('Enter group name'); return; }
+      const s = getQState();
+      if (tgDraft.id) Object.assign(s.testGroups.find(x => x.id === tgDraft.id), { name: tgDraft.name.trim(), unitId: tgDraft.unitId, testIds: tgDraft.testIds, status: st });
+      else s.testGroups.unshift({ id: 'tg-' + Date.now(), name: tgDraft.name.trim(), unitId: tgDraft.unitId, testIds: tgDraft.testIds, status: st });
+      saveQState(s); closeOverlay('tg-overlay'); showToast('Test Group saved'); renderTGs();
+    }
+
+    renderTGs();
+  </script>
+</body>
+</html>

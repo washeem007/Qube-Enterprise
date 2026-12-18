@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Product Management — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+    }
+
+    /* Multi-Variant Split Builder inside Modal */
+    .vb-wrap {
+      display: flex;
+      height: 470px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .vb-rail {
+      width: 245px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .vb-rail-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .vb-rail-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .vb-item {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .vb-item:hover {
+      background: var(--bg-surface);
+    }
+
+    .vb-item.active {
+      background: var(--bg-surface);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .vb-item-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vb-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .vb-item-acts {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .vb-mini-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vb-mini-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .vb-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .vb-stage-top {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .vb-stage-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Compact Spec Table (Zero Card Bloat) */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .spec-table th {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .spec-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      vertical-align: middle;
+    }
+
+    .spec-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .spec-in {
+      width: 68px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+      background: var(--bg-subtle);
+      outline: none;
+    }
+
+    .spec-in:focus {
+      background: #FFF;
+      border-color: var(--primary);
+    }
+
+    .unit-bar {
+      padding: 10px 15px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 860px) {
+      .vb-wrap {
+        flex-direction: column;
+        height: 68vh;
+      }
+
+      .vb-rail {
+        width: 100%;
+        max-height: 150px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .vb-stage-top {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <!-- PRODUCTS LIST VIEW -->
+        <div id="products-list-view">
+          <div class="page-header">
+            <h1 class="page-title">Product Management</h1>
+            <div class="page-actions">
+              <button class="btn btn-primary btn-lg" type="button" onclick="openProductWizard()">+ Add Product</button>
+            </div>
+          </div>
+
+          <div class="toolbar-strip">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="prod-search" placeholder="Search products..."
+                  oninput="pPage=1; renderProducts()" />
+              </div>
+              <select class="filter-select" id="prod-org-filter" onchange="pPage=1; renderProducts()">
+                <option value="all">All Sub-organisations</option>
+              </select>
+              <select class="filter-select" id="prod-status-filter" onchange="pPage=1; renderProducts()">
+                <option value="all">All statuses</option>
+                <option value="Active">Active</option>
+                <option value="Draft">Draft</option>
+              </select>
+            </div>
+            <div class="segmented" role="tablist" aria-label="View mode">
+              <button id="p-v-cards" class="active" type="button" onclick="setPView('cards')">Cards</button>
+              <button id="p-v-table" type="button" onclick="setPView('table')">Table</button>
+            </div>
+          </div>
+
+          <!-- Visual Product Cards (Paginated 9/page) -->
+          <div class="vcard-grid-3" id="products-cards"></div>
+          <div class="card" id="prod-cards-pager-wrap" style="margin-top:12px;">
+            <div class="table-footer" id="prod-cards-pager" style="border-top:none;"></div>
+          </div>
+
+          <!-- Compact Table View -->
+          <div class="card" id="prod-table-card" style="display:none;">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" onclick="sortProducts('name')">Product &#8597;</th>
+                    <th>Sub-organisation</th>
+                    <th class="sortable" onclick="sortProducts('variants')">Variants &#8597;</th>
+                    <th>Assigned Units</th>
+                    <th class="sortable" onclick="sortProducts('status')">Status &#8597;</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="products-tbody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer" id="prod-pager"></div>
+          </div>
+        </div>
+
+        <!-- PRODUCT DETAIL VIEW -->
+        <div id="product-detail-view" style="display:none;">
+          <button class="back-link" type="button" onclick="closeProductDetail()">&larr; Product Management</button>
+          <div class="page-header">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <h1 class="page-title" id="dp-name">Product</h1>
+              <span id="dp-status"></span>
+            </div>
+            <div class="page-actions" id="dp-actions"></div>
+          </div>
+
+          <div class="card">
+            <div class="unit-bar">
+              <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Units:</span>
+                <div id="dp-unit-tags" style="display:flex; gap:5px; flex-wrap:wrap;"></div>
+              </div>
+              <button class="btn btn-secondary btn-xs" type="button" onclick="openAssignUnitsModal()">Assign
+                Units</button>
+            </div>
+            <div id="dp-variants-area"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- POP-UP 1: Multi-Variant + Multi-Parameter Product Wizard -->
+  <div class="overlay" id="prod-wizard-overlay" onclick="if(event.target===this) closeOverlay('prod-wizard-overlay')">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pw-title">Add Product</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('prod-wizard-overlay')">&times;</button>
+      </div>
+      <div class="wizard-steps" id="pw-steps"></div>
+      <div id="pw-content" style="flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden;"></div>
+      <div class="modal-footer" id="pw-footer"></div>
+    </div>
+  </div>
+
+  <!-- POP-UP 2: Variant Parameters Modal (Scale-Ready Picker + Compact Spec Table) -->
+  <div class="overlay" id="var-params-overlay" onclick="if(event.target===this) closeOverlay('var-params-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 class="modal-title" id="vp-title">Variant Parameters</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('var-params-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="vp-body"></div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button class="btn btn-primary" type="button"
+            onclick="closeOverlay('var-params-overlay'); renderProductDetail()">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP 3: Scale-Ready Assign Units Modal -->
+  <div class="overlay" id="assign-units-overlay" onclick="if(event.target===this) closeOverlay('assign-units-overlay')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Assign Hierarchy Units</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('assign-units-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="au-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('assign-units-overlay')">Cancel</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-primary" type="button" onclick="saveAssignedUnits()">Confirm &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('products', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'Product Management' }]);
+
+    let pPage = 1, pSize = 9, pView = 'cards', pSort = { key: 'name', dir: 1 };
+    let activeProdId = null, activeVarId = null, dpMode = 'matrix', editCell = null;
+
+    function setPView(v) {
+      pView = v; pPage = 1;
+      document.getElementById('p-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('p-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('products-cards').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('prod-cards-pager-wrap').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('prod-table-card').style.display = v === 'table' ? '' : 'none';
+      renderProducts();
+    }
+    let pw = null; // Multi-variant product/variant wizard state
+    let vpSearch = '', vpCat = 'all';
+    let auSelected = [], auSearch = '', auFilter = 'all';
+
+    function populateOrgFilter() {
+      const subs = getState().units.filter(u => u.type === 'Sub-organisation');
+      document.getElementById('prod-org-filter').innerHTML = `<option value="all">All Sub-organisations</option>` + subs.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+    }
+
+    function sortProducts(k) {
+      if (pSort.key === k) pSort.dir *= -1; else { pSort.key = k; pSort.dir = 1; }
+      renderProducts();
+    }
+
+    function countAssignedUnits(state, prodId) {
+      return state.units.filter(u => {
+        const eff = getEffectiveProducts(state, u.id);
+        return eff.direct.includes(prodId) || eff.inherited.some(x => x.id === prodId);
+      }).length;
+    }
+
+    function renderProducts() {
+      const state = getState();
+      const q = (document.getElementById('prod-search').value || '').toLowerCase();
+      const org = document.getElementById('prod-org-filter').value;
+      const st = document.getElementById('prod-status-filter').value;
+
+      let list = state.products.filter(p => {
+        if (org !== 'all' && p.ownerUnitId !== org) return false;
+        if (st !== 'all' && p.status !== st) return false;
+        if (q && !p.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => {
+        if (pSort.key === 'variants') return (a.variants.length - b.variants.length) * pSort.dir;
+        return String(a[pSort.key] || '').localeCompare(String(b[pSort.key] || '')) * pSort.dir;
+      });
+
+      const pg = paginate(list, pPage, pSize);
+      pPage = pg.page;
+
+      if (pView === 'cards') {
+        document.getElementById('products-cards').innerHTML = pg.items.map(p => {
+          const owner = getUnitById(state, p.ownerUnitId);
+          const uCount = countAssignedUnits(state, p.id);
+          const vars = p.variants || [];
+          const varRows = vars.slice(0, 2).map(v => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 9px; border-bottom:1px solid var(--border); font-size:12px;">
+              <span style="font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${v.name}</span>
+              <span class="cell-sub tabular-nums" style="flex-shrink:0;">${(v.assignedParams || []).length}p</span>
+            </div>
+          `).join('') + (vars.length > 2 ? `<div style="padding:5px 9px; font-size:11.5px; font-weight:600; color:var(--type-suborg-accent); background:var(--bg-subtle);">+${vars.length - 2} more variant${vars.length - 2 === 1 ? '' : 's'}</div>` : '');
+
+          return `
+            <div class="vcard ${p.status === 'Active' ? 'vcard-green' : 'vcard-amber'} clickable" onclick="openProductDetail('${p.id}')">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                <div style="display:flex; align-items:flex-start; gap:10px; min-width:0;">
+                  <span class="ico-tile ico-amber">${ICONS.products}</span>
+                  <div style="min-width:0;">
+                    <strong style="font-size:14.5px; display:block;">${p.name}</strong>
+                    <div style="margin-top:4px;">${owner ? `<span class="tag tag-suborg">${owner.name}</span>` : ''}</div>
+                  </div>
+                </div>
+                ${statusPill(p.status)}
+              </div>
+
+              <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-surface);">
+                ${varRows || `<div style="padding:8px 10px; font-size:12px; color:var(--text-muted);">No variants configured</div>`}
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:9px; border-top:1px solid var(--border); margin-top:auto;" onclick="event.stopPropagation()">
+                <span class="cell-sub tabular-nums"><strong>${vars.length}</strong> variants &middot; <strong>${uCount}</strong> units</span>
+                <div style="display:flex; gap:6px;">
+                  ${p.status === 'Draft' ? `<button class="btn btn-primary btn-xs" type="button" onclick="activateProduct('${p.id}')">Activate</button>` : ''}
+                  <button class="btn btn-secondary btn-xs" type="button" onclick="openProductDetail('${p.id}')">Open &rarr;</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') || `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No matching products</div>`;
+        document.getElementById('prod-cards-pager').innerHTML = renderPagerHtml(pg, pSize, 'goProdPage', 'setProdSize');
+      } else {
+        document.getElementById('products-tbody').innerHTML = pg.items.map(p => {
+          const owner = getUnitById(state, p.ownerUnitId);
+          const uCount = countAssignedUnits(state, p.id);
+          return `
+            <tr class="clickable-row" onclick="openProductDetail('${p.id}')">
+              <td class="cell-primary">${p.name}</td>
+              <td>${owner ? `<span class="tag tag-suborg">${owner.name}</span>` : '&mdash;'}</td>
+              <td class="tabular-nums"><strong>${p.variants.length}</strong></td>
+              <td class="tabular-nums">${uCount}</td>
+              <td>${statusPill(p.status)}</td>
+              <td style="text-align:right;" onclick="event.stopPropagation()">
+                ${p.status === 'Draft' ? `<button class="btn btn-secondary btn-xs" type="button" onclick="activateProduct('${p.id}')">Activate</button>` : ''}
+                <button class="btn btn-ghost btn-xs" type="button" onclick="openProductDetail('${p.id}')">Open &rarr;</button>
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-muted);">No matching products</td></tr>`;
+
+        document.getElementById('prod-pager').innerHTML = renderPagerHtml(pg, pSize, 'goProdPage', 'setProdSize');
+      }
+    }
+
+    function goProdPage(n) { pPage = n; renderProducts(); }
+    function setProdSize(n) { pSize = n; pPage = 1; renderProducts(); }
+
+    function openProductDetail(id) {
+      activeProdId = id;
+      document.getElementById('products-list-view').style.display = 'none';
+      document.getElementById('product-detail-view').style.display = '';
+      renderProductDetail();
+    }
+    function closeProductDetail() {
+      activeProdId = null;
+      document.getElementById('product-detail-view').style.display = 'none';
+      document.getElementById('products-list-view').style.display = '';
+      renderProducts();
+    }
+
+    function renderProductDetail() {
+      const state = getState();
+      const p = state.products.find(x => x.id === activeProdId);
+      if (!p) return;
+
+      document.getElementById('dp-name').textContent = p.name;
+      document.getElementById('dp-status').innerHTML = statusPill(p.status);
+      document.getElementById('dp-actions').innerHTML = `
+        <a href="hierarchy.html?whereKind=product&whereId=${p.id}&whereLabel=${encodeURIComponent(p.name)}" class="btn btn-secondary">Where Used on Tree &rarr;</a>
+        ${p.status === 'Draft' ? `<button class="btn btn-secondary" type="button" onclick="activateProduct('${p.id}')">Activate</button>` : ''}
+        <button class="btn btn-primary" type="button" onclick="openAddVariantsWizard()">+ Add Variants</button>
+      `;
+
+      const whereRes = getUnitsUsingEntity(state, 'product', p.id);
+      const directUnits = state.units.filter(u => whereRes.direct.has(u.id));
+      const inhCount = whereRes.inherited.size;
+      document.getElementById('dp-unit-tags').innerHTML = directUnits.length
+        ? directUnits.slice(0, 5).map(u => `<span class="tag tag-suborg">${u.name}</span>`).join('') + (inhCount ? `<span class="from-pill">&uarr; +${inhCount} inheriting</span>` : '')
+        : `<span style="font-size:12px; color:var(--text-muted);">Unassigned</span>`;
+
+      const area = document.getElementById('dp-variants-area');
+      if (p.status === 'Draft') {
+        area.innerHTML = `<div style="padding:36px; text-align:center;">
+          <div class="why-pill" style="margin-bottom:12px;">Product is Draft — activate before editing variant limits</div><br/>
+          <button class="btn btn-primary" type="button" onclick="activateProduct('${p.id}')">Activate "${p.name}" Now</button>
+        </div>`;
+        return;
+      }
+      if (!p.variants.length) {
+        area.innerHTML = `<div style="padding:36px; text-align:center;"><button class="btn btn-primary" type="button" onclick="openAddVariantsWizard()">+ Add Variants &amp; Parameters</button></div>`;
+        return;
+      }
+
+      // Collect unique parameters used across all variants of this product
+      const paramIds = [];
+      p.variants.forEach(v => (v.assignedParams || []).forEach(ap => { if (!paramIds.includes(ap.paramId)) paramIds.push(ap.paramId); }));
+      const cols = paramIds.map(pid => state.parameters.find(x => x.id === pid)).filter(Boolean);
+      const addableParams = state.parameters.filter(x => x.status === 'Active' && !paramIds.includes(x.id)).slice(0, 20);
+
+      const barHtml = `
+        <div style="padding:11px 15px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="segmented">
+              <button type="button" class="${dpMode === 'matrix' ? 'active' : ''}" onclick="dpMode='matrix'; editCell=null; renderProductDetail()">Variant &times; Parameter Grid</button>
+              <button type="button" class="${dpMode === 'list' ? 'active' : ''}" onclick="dpMode='list'; editCell=null; renderProductDetail()">Variant List (${p.variants.length})</button>
+            </div>
+            ${dpMode === 'matrix' ? `<span class="cell-sub"><strong style="color:var(--text-primary);">Bold</strong> = variant override &middot; Grey = Core default</span>` : ''}
+          </div>
+          ${dpMode === 'matrix' && addableParams.length ? `
+            <select class="filter-select" style="height:30px; font-size:12px;" onchange="if(this.value){ addMatrixParamColumn(this.value); this.value=''; }">
+              <option value="">+ Add parameter column...</option>
+              ${addableParams.map(ap => `<option value="${ap.id}">${ap.name} (${ap.unit || ap.dataType})</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+      `;
+
+      if (dpMode === 'matrix') {
+        area.innerHTML = `
+          ${barHtml}
+          <div style="padding:14px 15px;">
+            <div class="matrix-wrap">
+              <table class="matrix-tbl">
+                <thead>
+                  <tr>
+                    <th class="matrix-sticky" style="min-width:190px;">Variant (Frozen)</th>
+                    ${cols.map(c => `<th><div>${c.name}</div><div class="cell-sub" style="font-weight:500;">Default: ${c.lower !== null && c.upper !== null ? c.lower + '–' + c.upper + ' ' + (c.unit || '') : c.dataType}</div></th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${p.variants.map(v => `
+                    <tr>
+                      <td class="matrix-sticky">
+                        <div class="cell-primary">${v.name}</div>
+                        <div class="cell-sub mono-id" style="font-size:11px;">${v.sku}</div>
+                      </td>
+                      ${cols.map(c => {
+          const ap = (v.assignedParams || []).find(x => x.paramId === c.id);
+          const isEditing = editCell && editCell.vid === v.id && editCell.pid === c.id;
+          if (isEditing && ap) {
+            return `
+                            <td style="background:var(--bg-subtle);">
+                              <div style="display:flex; gap:5px; align-items:center; margin-bottom:6px;">
+                                <input class="spec-in" id="mx-l" type="number" step="any" value="${ap.lower ?? ''}" placeholder="Min" style="width:60px; height:34px;" />
+                                <input class="spec-in" id="mx-t" type="number" step="any" value="${ap.target ?? ''}" placeholder="Target" style="width:60px; height:34px;" />
+                                <input class="spec-in" id="mx-u" type="number" step="any" value="${ap.upper ?? ''}" placeholder="Max" style="width:60px; height:34px;" />
+                              </div>
+                              <div style="display:flex; gap:5px;">
+                                <button class="btn btn-primary btn-xs" type="button" onclick="saveMatrixCell('${v.id}','${c.id}')">&#10003; Save</button>
+                                <button class="btn btn-secondary btn-xs" type="button" onclick="resetMatrixCell('${v.id}','${c.id}')">Default</button>
+                                <button class="btn btn-ghost btn-xs" type="button" onclick="removeMatrixCell('${v.id}','${c.id}')">&times;</button>
+                              </div>
+                            </td>
+                          `;
+          }
+          if (!ap) {
+            return `<td><button type="button" class="matrix-cell-btn is-empty" onclick="assignMatrixCell('${v.id}','${c.id}')"><span>+ Assign</span></button></td>`;
+          }
+          const isOverride = c.dataType === 'Numeric' && (ap.lower !== c.lower || ap.upper !== c.upper || ap.target !== c.target);
+          const valText = c.dataType === 'Numeric' && ap.lower !== null && ap.upper !== null
+            ? `${ap.lower}–${ap.upper} ${ap.unit || ''}` : (c.dataType);
+          return `
+                          <td>
+                            <button type="button" class="matrix-cell-btn ${isOverride ? 'is-override' : 'is-default'}" onclick="editCell={vid:'${v.id}',pid:'${c.id}'}; renderProductDetail()">
+                              <strong class="tabular-nums">${valText}</strong>
+                              <span style="font-size:10.5px; color:${isOverride ? 'var(--type-suborg-accent)' : 'var(--text-muted)'};">${isOverride ? 'Override' : 'Default'}</span>
+                            </button>
+                          </td>
+                        `;
+        }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="info-note" style="margin-top:10px;">Tap any cell to edit limits inline. Existing Quality tests keep their snapshot limits; newly created tests use updated variant limits.</div>
+          </div>
+        `;
+      } else {
+        area.innerHTML = `
+          ${barHtml}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Variant</th><th>SKU</th><th>Parameters</th><th>Status</th><th style="text-align:right;">Action</th></tr>
+              </thead>
+              <tbody>
+                ${p.variants.map(v => {
+          const list = v.assignedParams || [];
+          const preview = list.slice(0, 3).map(ap => {
+            const s = state.parameters.find(x => x.id === ap.paramId);
+            return s ? `<span class="tag">${s.name}</span>` : '';
+          }).join('') + (list.length > 3 ? ` <span class="tag">+${list.length - 3}</span>` : '');
+          return `
+                    <tr class="clickable-row" onclick="openVariantParamsModal('${v.id}')">
+                      <td class="cell-primary">${v.name}</td>
+                      <td><span class="tag">${v.sku}</span></td>
+                      <td><div style="display:flex; gap:5px; flex-wrap:wrap;">${preview || '&mdash;'}</div></td>
+                      <td>${statusPill(v.status)}</td>
+                      <td style="text-align:right;" onclick="event.stopPropagation()">
+                        <button class="btn btn-secondary btn-xs" type="button" onclick="openVariantParamsModal('${v.id}')">Parameters (${list.length})</button>
+                      </td>
+                    </tr>
+                  `;
+        }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    function assignMatrixCell(vid, pid) {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const v = p.variants.find(x => x.id === vid); const pm = s.parameters.find(x => x.id === pid);
+      v.assignedParams.push({ paramId: pid, unit: pm.unit, lower: pm.lower, upper: pm.upper, target: pm.target });
+      saveState(s); editCell = { vid, pid }; showToast(`Assigned ${pm.name}`); renderProductDetail();
+    }
+    function addMatrixParamColumn(pid) {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId); const pm = s.parameters.find(x => x.id === pid);
+      p.variants.forEach(v => {
+        if (!v.assignedParams.some(x => x.paramId === pid)) v.assignedParams.push({ paramId: pid, unit: pm.unit, lower: pm.lower, upper: pm.upper, target: pm.target });
+      });
+      saveState(s); showToast(`Added "${pm.name}" to all variants`); renderProductDetail();
+    }
+    function saveMatrixCell(vid, pid) {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const v = p.variants.find(x => x.id === vid); const ap = v.assignedParams.find(x => x.paramId === pid);
+      const lv = document.getElementById('mx-l').value, tv = document.getElementById('mx-t').value, uv = document.getElementById('mx-u').value;
+      ap.lower = lv === '' ? null : Number(lv); ap.target = tv === '' ? null : Number(tv); ap.upper = uv === '' ? null : Number(uv);
+      saveState(s); editCell = null; showToast('Variant limit updated'); renderProductDetail();
+    }
+    function resetMatrixCell(vid, pid) {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const v = p.variants.find(x => x.id === vid); const ap = v.assignedParams.find(x => x.paramId === pid);
+      const pm = s.parameters.find(x => x.id === pid);
+      ap.lower = pm.lower; ap.target = pm.target; ap.upper = pm.upper;
+      saveState(s); editCell = null; showToast('Reset to Core default'); renderProductDetail();
+    }
+    function removeMatrixCell(vid, pid) {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const v = p.variants.find(x => x.id === vid);
+      v.assignedParams = v.assignedParams.filter(x => x.paramId !== pid);
+      saveState(s); editCell = null; showToast('Removed from variant'); renderProductDetail();
+    }
+
+    function activateProduct(id) {
+      const s = getState(); const p = s.products.find(x => x.id === id);
+      p.status = 'Active'; saveState(s); showToast(`"${p.name}" activated`);
+      if (activeProdId === id) renderProductDetail(); else renderProducts();
+    }
+
+    /* =========================================================================
+       POLISHED MULTI-VARIANT + MULTI-PARAMETER WIZARD (Mode: 'product' | 'variants')
+       ========================================================================= */
+    function defaultVariant(baseName, idx) {
+      const s = getState();
+      const defaults = s.parameters.filter(p => p.status === 'Active').slice(0, 2).map(p => ({
+        paramId: p.id, unit: p.unit, lower: p.lower, upper: p.upper, target: p.target
+      }));
+      const sizes = ['500ml PET', '330ml Can', '1.5L PET', '2L PET', '250ml Glass'];
+      const label = sizes[idx % sizes.length];
+      return {
+        uid: 'tmp-' + Date.now() + '-' + idx,
+        name: baseName ? `${baseName} ${label}` : `Variant ${idx + 1}`,
+        sku: (baseName ? baseName.slice(0, 3).toUpperCase() : 'VAR') + '-' + (idx + 1) + '00',
+        params: defaults
+      };
+    }
+
+    function openProductWizard() {
+      const s = getState();
+      const firstSub = s.units.find(u => u.type === 'Sub-organisation');
+      pw = {
+        mode: 'product', step: 1,
+        name: '', ownerUnitId: firstSub ? firstSub.id : 'colombo',
+        variants: [], activeIdx: 0,
+        paramSearch: '', paramCat: 'all', paramFilter: 'all',
+        assignUnits: firstSub ? [firstSub.id] : [], unitSearch: '', unitFilter: 'all'
+      };
+      document.getElementById('pw-title').textContent = 'Add Product';
+      renderPW();
+      openOverlay('prod-wizard-overlay');
+    }
+
+    function openAddVariantsWizard() {
+      const s = getState();
+      const p = s.products.find(x => x.id === activeProdId);
+      if (p.status !== 'Active') { showToast('Activate product first'); return; }
+      pw = {
+        mode: 'variants', step: 2,
+        name: p.name, ownerUnitId: p.ownerUnitId,
+        variants: [defaultVariant(p.name, p.variants.length)],
+        activeIdx: 0,
+        paramSearch: '', paramCat: 'all', paramFilter: 'all'
+      };
+      document.getElementById('pw-title').textContent = `Add Variants — ${p.name}`;
+      renderPW();
+      openOverlay('prod-wizard-overlay');
+    }
+
+    function renderPW() {
+      const s = getState();
+      const stepsEl = document.getElementById('pw-steps');
+      const content = document.getElementById('pw-content');
+      const foot = document.getElementById('pw-footer');
+
+      if (pw.mode === 'variants') {
+        stepsEl.style.display = 'none';
+      } else {
+        stepsEl.style.display = 'flex';
+        stepsEl.innerHTML = `
+          <div class="w-step ${pw.step === 1 ? 'active' : 'done'}"><span class="w-num">${pw.step > 1 ? '✓' : '1'}</span><span>Product</span></div>
+          <div class="w-sep"></div>
+          <div class="w-step ${pw.step === 2 ? 'active' : pw.step > 2 ? 'done' : ''}"><span class="w-num">${pw.step > 2 ? '✓' : '2'}</span><span>Variants &amp; Parameters (${pw.variants.length})</span></div>
+          <div class="w-sep"></div>
+          <div class="w-step ${pw.step === 3 ? 'active' : ''}"><span class="w-num">3</span><span>Hierarchy (${pw.assignUnits.length})</span></div>
+        `;
+      }
+
+      if (pw.step === 1) {
+        const subs = s.units.filter(u => u.type === 'Sub-organisation');
+        content.innerHTML = `
+          <div class="modal-body">
+            <div class="form-row-2">
+              <div class="form-group"><label class="form-label">Product Name<span class="req">*</span></label><input class="form-input" id="pw-name" value="${pw.name}" placeholder="e.g. Standard Product" oninput="pw.name=this.value" /></div>
+              <div class="form-group"><label class="form-label">Sub-organisation<span class="req">*</span></label><select class="form-select" onchange="pw.ownerUnitId=this.value; pw.assignUnits=[this.value];">${subs.map(u => `<option value="${u.id}" ${pw.ownerUnitId === u.id ? 'selected' : ''}>${u.name}</option>`).join('')}</select></div>
+            </div>
+          </div>
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('prod-wizard-overlay')">Cancel</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" type="button" onclick="saveDraftOnlyProduct()">Save Draft</button>
+            <button class="btn btn-primary" type="button" onclick="pwGoStep2()">Next: Variants &amp; Parameters &rarr;</button>
+          </div>
+        `;
+        setTimeout(() => document.getElementById('pw-name')?.focus(), 40);
+      } else if (pw.step === 2) {
+        const v = pw.variants[pw.activeIdx] || pw.variants[0];
+        const activeParams = s.parameters.filter(p => p.status === 'Active');
+        const assignedIds = v.params.map(x => x.paramId);
+
+        const q = pw.paramSearch.toLowerCase();
+        const filteredParams = activeParams.filter(p => {
+          if (pw.paramCat !== 'all' && p.category !== pw.paramCat) return false;
+          if (pw.paramFilter === 'selected' && !assignedIds.includes(p.id)) return false;
+          if (pw.paramFilter === 'unselected' && assignedIds.includes(p.id)) return false;
+          if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        content.innerHTML = `
+          <div class="vb-wrap">
+            <!-- Left Rail: Multiple Variants -->
+            <div class="vb-rail">
+              <div class="vb-rail-head">
+                <span>Variants (${pw.variants.length})</span>
+                <button class="btn btn-primary btn-xs" type="button" onclick="pwAddVariant()">+ Add</button>
+              </div>
+              <div class="vb-rail-list">
+                ${pw.variants.map((item, idx) => `
+                  <div class="vb-item ${idx === pw.activeIdx ? 'active' : ''}" onclick="pw.activeIdx=${idx}; renderPW()">
+                    <div style="min-width:0;">
+                      <div class="vb-item-title">${item.name || 'Untitled'}</div>
+                      <div class="vb-item-sub tabular-nums">${item.params.length} params · ${item.sku}</div>
+                    </div>
+                    <div class="vb-item-acts" onclick="event.stopPropagation()">
+                      <button class="vb-mini-btn" type="button" title="Clone variant with parameters" onclick="pwCloneVariant(${idx})">&#10697;</button>
+                      ${pw.variants.length > 1 ? `<button class="vb-mini-btn" type="button" title="Remove" onclick="pwDelVariant(${idx})">&times;</button>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Right Stage: Variant Info + Compact Spec Table + Searchable 60+ Parameter Picker -->
+            <div class="vb-stage">
+              <div class="vb-stage-top">
+                <div><label class="form-label">Variant Name<span class="req">*</span></label><input class="form-input" value="${v.name}" oninput="pw.variants[${pw.activeIdx}].name=this.value; document.querySelectorAll('.vb-item-title')[${pw.activeIdx}].textContent=this.value||'Untitled';" /></div>
+                <div><label class="form-label">SKU</label><input class="form-input" value="${v.sku}" oninput="pw.variants[${pw.activeIdx}].sku=this.value" /></div>
+                ${pw.variants.length > 1 ? `<button class="btn btn-secondary btn-sm" type="button" onclick="pwCopyParamsToAll()" title="Copy this variant's parameters to all variants">Copy to all</button>` : '<div></div>'}
+              </div>
+
+              <div class="vb-stage-body">
+                <!-- Assigned Parameters Compact Table -->
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span class="form-label" style="margin:0;">Assigned Parameters (${v.params.length})</span>
+                  </div>
+                  ${v.params.length ? `
+                    <table class="spec-table">
+                      <thead><tr><th>Parameter</th><th>Unit</th><th>Lower</th><th>Target</th><th>Upper</th><th></th></tr></thead>
+                      <tbody>
+                        ${v.params.map(ap => {
+          const src = s.parameters.find(x => x.id === ap.paramId);
+          if (!src) return '';
+          return `
+                            <tr>
+                              <td><strong>${src.name}</strong> <span class="tag" style="margin-left:4px;">${src.category}</span></td>
+                              ${src.dataType === 'Numeric' ? `
+                                <td><input class="spec-in" style="width:54px;" value="${ap.unit || ''}" onchange="pwEditParam('${ap.paramId}','unit',this.value)" /></td>
+                                <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.lower ?? ''}" onchange="pwEditParam('${ap.paramId}','lower',Number(this.value))" /></td>
+                                <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.target ?? ''}" onchange="pwEditParam('${ap.paramId}','target',Number(this.value))" /></td>
+                                <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.upper ?? ''}" onchange="pwEditParam('${ap.paramId}','upper',Number(this.value))" /></td>
+                              ` : `<td colspan="4" style="color:var(--text-muted);">${src.dataType}</td>`}
+                              <td style="text-align:right;"><button class="vb-mini-btn" type="button" onclick="pwToggleParam('${ap.paramId}')">&times;</button></td>
+                            </tr>
+                          `;
+        }).join('')}
+                      </tbody>
+                    </table>
+                  ` : `<div style="padding:12px; border:1px dashed var(--border-strong); border-radius:7px; text-align:center; font-size:12px; color:var(--text-muted);">Select parameters below</div>`}
+                </div>
+
+                <!-- Scale-Ready Searchable Parameter Picker -->
+                <div class="picker-box">
+                  <div class="picker-bar">
+                    <div class="search-box" style="max-width:210px;">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input type="text" value="${pw.paramSearch}" placeholder="Search ${activeParams.length} parameters..." oninput="pw.paramSearch=this.value; renderPW()" />
+                    </div>
+                    <select class="filter-select" style="height:28px; font-size:12px;" onchange="pw.paramCat=this.value; renderPW()">
+                      ${['all', 'Thermal', 'Chemical', 'Mechanical', 'Visual', 'Traceability'].map(c => `<option value="${c}" ${pw.paramCat === c ? 'selected' : ''}>${c === 'all' ? 'All categories' : c}</option>`).join('')}
+                    </select>
+                    <div class="segmented">
+                      <button class="${pw.paramFilter === 'all' ? 'active' : ''}" type="button" onclick="pw.paramFilter='all'; renderPW()">All</button>
+                      <button class="${pw.paramFilter === 'selected' ? 'active' : ''}" type="button" onclick="pw.paramFilter='selected'; renderPW()">Selected (${v.params.length})</button>
+                    </div>
+                  </div>
+                  <div class="picker-list" style="max-height:175px;">
+                    ${filteredParams.map(p => {
+          const on = assignedIds.includes(p.id);
+          const spec = p.dataType === 'Numeric' && p.lower !== null ? `${p.lower}–${p.upper} ${p.unit}` : p.dataType;
+          return `
+                        <label class="picker-row ${on ? 'checked' : ''}">
+                          <span class="picker-row-left">
+                            <input type="checkbox" ${on ? 'checked' : ''} onchange="pwToggleParam('${p.id}')" />
+                            <strong>${p.name}</strong>
+                          </span>
+                          <span style="display:flex; gap:5px; align-items:center;">
+                            <span class="tabular-nums" style="font-size:11.5px; color:var(--text-muted);">${spec}</span>
+                            <span class="tag">${p.category}</span>
+                          </span>
+                        </label>
+                      `;
+        }).join('') || `<div style="padding:14px; text-align:center; color:var(--text-muted); font-size:12px;">No matching parameters</div>`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        foot.innerHTML = pw.mode === 'variants'
+          ? `<button class="btn btn-secondary" type="button" onclick="closeOverlay('prod-wizard-overlay')">Cancel</button>
+             <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitVariantsOnly()">Save ${pw.variants.length} Variant${pw.variants.length === 1 ? '' : 's'}</button></div>`
+          : `<button class="btn btn-secondary" type="button" onclick="pw.step=1; renderPW()">&larr; Back</button>
+             <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="pw.step=3; renderPW()">Next: Hierarchy &rarr;</button></div>`;
+      } else {
+        const subs = s.units.filter(u => u.type === 'Sub-organisation');
+        const q = pw.unitSearch.toLowerCase();
+        const filteredUnits = subs.filter(u => {
+          if (pw.unitFilter === 'selected' && !pw.assignUnits.includes(u.id)) return false;
+          if (q && !u.name.toLowerCase().includes(q) && !(u.location || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const kids = [];
+        pw.assignUnits.forEach(uid => getDescendants(s, uid).forEach(d => { if (!kids.some(x => x.id === d.id)) kids.push(d); }));
+
+        content.innerHTML = `
+          <div class="modal-body">
+            <div class="picker-box" style="margin-bottom:12px;">
+              <div class="picker-bar">
+                <div class="search-box" style="max-width:240px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" value="${pw.unitSearch}" placeholder="Search sub-organisations..." oninput="pw.unitSearch=this.value; renderPW()" />
+                </div>
+                <div class="segmented">
+                  <button class="${pw.unitFilter === 'all' ? 'active' : ''}" type="button" onclick="pw.unitFilter='all'; renderPW()">All (${subs.length})</button>
+                  <button class="${pw.unitFilter === 'selected' ? 'active' : ''}" type="button" onclick="pw.unitFilter='selected'; renderPW()">Selected (${pw.assignUnits.length})</button>
+                </div>
+              </div>
+              <div class="picker-list">
+                ${filteredUnits.map(u => {
+          const on = pw.assignUnits.includes(u.id);
+          return `
+                    <label class="picker-row ${on ? 'checked' : ''}">
+                      <span class="picker-row-left">
+                        <input type="checkbox" ${on ? 'checked' : ''} onchange="pwToggleUnit('${u.id}')" />
+                        <strong>${u.name}</strong>
+                        <span style="color:var(--text-muted); font-size:12px;">${u.location || ''}</span>
+                      </span>
+                      ${statusPill(u.status)}
+                    </label>
+                  `;
+        }).join('')}
+              </div>
+            </div>
+            ${kids.length ? `<div class="warn-box">Cascades to: <strong>${kids.map(k => k.name).join(', ')}</strong></div>` : ''}
+          </div>
+        `;
+        foot.innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="pw.step=2; renderPW()">&larr; Back</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-primary" type="button" onclick="commitProductWizard()">Create Product &amp; ${pw.variants.length} Variant${pw.variants.length === 1 ? '' : 's'}</button>
+          </div>
+        `;
+      }
+    }
+
+    function pwGoStep2() {
+      if (!pw.name.trim()) { showToast('Enter product name'); return; }
+      if (!pw.variants.length) pw.variants = [defaultVariant(pw.name.trim(), 0)];
+      pw.step = 2; renderPW();
+    }
+    function pwAddVariant() {
+      pw.variants.push(defaultVariant(pw.name.trim(), pw.variants.length));
+      pw.activeIdx = pw.variants.length - 1;
+      renderPW();
+    }
+    function pwCloneVariant(idx) {
+      const src = pw.variants[idx];
+      pw.variants.splice(idx + 1, 0, {
+        uid: 'tmp-' + Date.now(),
+        name: src.name + ' (Copy)',
+        sku: src.sku + '-2',
+        params: src.params.map(p => ({ ...p }))
+      });
+      pw.activeIdx = idx + 1;
+      showToast('Variant cloned with parameters');
+      renderPW();
+    }
+    function pwDelVariant(idx) {
+      pw.variants.splice(idx, 1);
+      pw.activeIdx = Math.max(0, Math.min(pw.activeIdx, pw.variants.length - 1));
+      renderPW();
+    }
+    function pwToggleParam(pid) {
+      const s = getState(); const v = pw.variants[pw.activeIdx];
+      const idx = v.params.findIndex(x => x.paramId === pid);
+      if (idx >= 0) v.params.splice(idx, 1);
+      else { const p = s.parameters.find(x => x.id === pid); v.params.push({ paramId: pid, unit: p.unit, lower: p.lower, upper: p.upper, target: p.target }); }
+      renderPW();
+    }
+    function pwEditParam(pid, f, val) {
+      pw.variants[pw.activeIdx].params.find(x => x.paramId === pid)[f] = val;
+    }
+    function pwCopyParamsToAll() {
+      const src = pw.variants[pw.activeIdx].params;
+      pw.variants.forEach((v, i) => { if (i !== pw.activeIdx) v.params = src.map(p => ({ ...p })); });
+      showToast('Parameters copied to all variants');
+      renderPW();
+    }
+    function pwToggleUnit(uid) {
+      const i = pw.assignUnits.indexOf(uid);
+      if (i >= 0) pw.assignUnits.splice(i, 1); else pw.assignUnits.push(uid);
+      renderPW();
+    }
+    function saveDraftOnlyProduct() {
+      if (!pw.name.trim()) { showToast('Enter product name'); return; }
+      const s = getState(); const id = 'p-' + Date.now();
+      s.products.unshift({ id, name: pw.name.trim(), ownerUnitId: pw.ownerUnitId, status: 'Draft', variants: [] });
+      saveState(s); closeOverlay('prod-wizard-overlay'); showToast(`"${pw.name.trim()}" saved as Draft`); renderProducts();
+    }
+    function commitProductWizard() {
+      const s = getState(); const id = 'p-' + Date.now();
+      s.products.unshift({
+        id, name: pw.name.trim(), ownerUnitId: pw.ownerUnitId, status: 'Active',
+        variants: pw.variants.map((v, i) => ({ id: 'v-' + Date.now() + '-' + i, name: v.name.trim(), sku: v.sku.trim(), status: 'Active', assignedParams: v.params }))
+      });
+      pw.assignUnits.forEach(uid => { const u = getUnitById(s, uid); if (u && !u.directProducts.includes(id)) u.directProducts.push(id); });
+      saveState(s); closeOverlay('prod-wizard-overlay');
+      showToast(`Created "${pw.name}" with ${pw.variants.length} variants`);
+      openProductDetail(id);
+    }
+    function commitVariantsOnly() {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      pw.variants.forEach((v, i) => p.variants.push({ id: 'v-' + Date.now() + '-' + i, name: v.name.trim(), sku: v.sku.trim(), status: 'Active', assignedParams: v.params }));
+      saveState(s); closeOverlay('prod-wizard-overlay');
+      showToast(`Added ${pw.variants.length} variant${pw.variants.length === 1 ? '' : 's'}`);
+      renderProductDetail();
+    }
+
+    /* POP-UP 2: Existing Variant Parameters Modal */
+    function openVariantParamsModal(vid) {
+      activeVarId = vid; vpSearch = ''; vpCat = 'all';
+      renderVariantParamsModal(); openOverlay('var-params-overlay');
+    }
+    function renderVariantParamsModal() {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const v = p.variants.find(x => x.id === activeVarId);
+      document.getElementById('vp-title').textContent = `${v.name} — Parameters (${(v.assignedParams || []).length})`;
+      const assignedIds = (v.assignedParams || []).map(x => x.paramId);
+      const activeParams = s.parameters.filter(x => x.status === 'Active');
+      const q = vpSearch.toLowerCase();
+      const filtered = activeParams.filter(x => (vpCat === 'all' || x.category === vpCat) && (!q || x.name.toLowerCase().includes(q)));
+
+      document.getElementById('vp-body').innerHTML = `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="form-label" style="margin:0;">Assigned (${assignedIds.length})</span>
+            ${p.variants.length > 1 ? `<button class="btn btn-secondary btn-xs" type="button" onclick="applyAllVarParamsToSiblings()">Copy specs to all variants</button>` : ''}
+          </div>
+          ${assignedIds.length ? `
+            <table class="spec-table">
+              <thead><tr><th>Parameter</th><th>Unit</th><th>Lower</th><th>Target</th><th>Upper</th><th></th></tr></thead>
+              <tbody>
+                ${v.assignedParams.map(ap => {
+        const src = s.parameters.find(x => x.id === ap.paramId); if (!src) return '';
+        return `<tr>
+                    <td><strong>${src.name}</strong></td>
+                    ${src.dataType === 'Numeric' ? `
+                      <td><input class="spec-in" style="width:54px;" value="${ap.unit || ''}" onchange="editExParam('${ap.paramId}','unit',this.value)" /></td>
+                      <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.lower ?? ''}" onchange="editExParam('${ap.paramId}','lower',Number(this.value))" /></td>
+                      <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.target ?? ''}" onchange="editExParam('${ap.paramId}','target',Number(this.value))" /></td>
+                      <td><input class="spec-in tabular-nums" type="number" step="any" value="${ap.upper ?? ''}" onchange="editExParam('${ap.paramId}','upper',Number(this.value))" /></td>
+                    ` : `<td colspan="4" style="color:var(--text-muted);">${src.dataType}</td>`}
+                    <td style="text-align:right;"><button class="vb-mini-btn" type="button" onclick="toggleExParam('${ap.paramId}')">&times;</button></td>
+                  </tr>`;
+      }).join('')}
+              </tbody>
+            </table>
+          ` : `<div style="padding:12px; border:1px dashed var(--border-strong); border-radius:7px; text-align:center; font-size:12px; color:var(--text-muted);">None assigned</div>`}
+        </div>
+        <div class="picker-box">
+          <div class="picker-bar">
+            <div class="search-box" style="max-width:240px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" value="${vpSearch}" placeholder="Search ${activeParams.length} parameters..." oninput="vpSearch=this.value; renderVariantParamsModal()" />
+            </div>
+            <select class="filter-select" style="height:28px; font-size:12px;" onchange="vpCat=this.value; renderVariantParamsModal()">
+              ${['all', 'Thermal', 'Chemical', 'Mechanical', 'Visual', 'Traceability'].map(c => `<option value="${c}" ${vpCat === c ? 'selected' : ''}>${c === 'all' ? 'All categories' : c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="picker-list" style="max-height:190px;">
+            ${filtered.map(x => {
+        const on = assignedIds.includes(x.id);
+        return `<label class="picker-row ${on ? 'checked' : ''}">
+                <span class="picker-row-left"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleExParam('${x.id}')" /><strong>${x.name}</strong></span>
+                <span class="tag">${x.category}</span>
+              </label>`;
+      }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function toggleExParam(pid) {
+      const s = getState(); const v = s.products.find(x => x.id === activeProdId).variants.find(x => x.id === activeVarId);
+      v.assignedParams = v.assignedParams || [];
+      const i = v.assignedParams.findIndex(x => x.paramId === pid);
+      if (i >= 0) v.assignedParams.splice(i, 1);
+      else { const src = s.parameters.find(x => x.id === pid); v.assignedParams.push({ paramId: pid, unit: src.unit, lower: src.lower, upper: src.upper, target: src.target }); }
+      saveState(s); renderVariantParamsModal();
+    }
+    function editExParam(pid, f, val) {
+      const s = getState(); const v = s.products.find(x => x.id === activeProdId).variants.find(x => x.id === activeVarId);
+      v.assignedParams.find(x => x.paramId === pid)[f] = val; saveState(s); showToast('Saved');
+    }
+    function applyAllVarParamsToSiblings() {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      const cur = p.variants.find(x => x.id === activeVarId);
+      p.variants.forEach(o => { if (o.id !== cur.id) o.assignedParams = cur.assignedParams.map(x => ({ ...x })); });
+      saveState(s); showToast('Applied to all variants');
+    }
+
+    /* POP-UP 3: Scale-Ready Assign Units Modal */
+    function openAssignUnitsModal() {
+      const s = getState(); const p = s.products.find(x => x.id === activeProdId);
+      if (p.status !== 'Active') { showToast('Activate product first'); return; }
+      auSelected = s.units.filter(u => u.type === 'Sub-organisation' && (u.directProducts || []).includes(p.id)).map(u => u.id);
+      auSearch = ''; auFilter = 'all';
+      renderAU(); openOverlay('assign-units-overlay');
+    }
+    function renderAU() {
+      const s = getState(); const subs = s.units.filter(u => u.type === 'Sub-organisation');
+      const q = auSearch.toLowerCase();
+      const filtered = subs.filter(u => (auFilter === 'all' || auSelected.includes(u.id)) && (!q || u.name.toLowerCase().includes(q)));
+      const kids = []; auSelected.forEach(uid => getDescendants(s, uid).forEach(d => { if (!kids.some(x => x.id === d.id)) kids.push(d); }));
+      document.getElementById('au-body').innerHTML = `
+        <div class="picker-box" style="margin-bottom:10px;">
+          <div class="picker-bar">
+            <div class="search-box" style="max-width:220px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${auSearch}" placeholder="Search units..." oninput="auSearch=this.value; renderAU()" /></div>
+            <div class="segmented"><button class="${auFilter === 'all' ? 'active' : ''}" onclick="auFilter='all'; renderAU()">All</button><button class="${auFilter === 'selected' ? 'active' : ''}" onclick="auFilter='selected'; renderAU()">Selected (${auSelected.length})</button></div>
+          </div>
+          <div class="picker-list">
+            ${filtered.map(u => `<label class="picker-row ${auSelected.includes(u.id) ? 'checked' : ''}"><span class="picker-row-left"><input type="checkbox" ${auSelected.includes(u.id) ? 'checked' : ''} onchange="toggleAU('${u.id}')" /><strong>${u.name}</strong></span>${statusPill(u.status)}</label>`).join('')}
+          </div>
+        </div>
+        ${kids.length ? `<div class="warn-box">Cascades to: <strong>${kids.map(k => k.name).join(', ')}</strong></div>` : ''}
+      `;
+    }
+    function toggleAU(uid) { const i = auSelected.indexOf(uid); if (i >= 0) auSelected.splice(i, 1); else auSelected.push(uid); renderAU(); }
+    function saveAssignedUnits() {
+      const s = getState();
+      s.units.filter(u => u.type === 'Sub-organisation').forEach(u => {
+        u.directProducts = (u.directProducts || []).filter(x => x !== activeProdId);
+        if (auSelected.includes(u.id)) u.directProducts.push(activeProdId);
+      });
+      saveState(s); closeOverlay('assign-units-overlay'); showToast('Units updated'); renderProductDetail();
+    }
+
+    populateOrgFilter();
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get('status')) document.getElementById('prod-status-filter').value = qp.get('status');
+    renderProducts();
+    if (qp.get('product')) openProductDetail(qp.get('product'));
+    if (qp.get('action') === 'add') openProductWizard();
+  </script>
+</body>
+
+</html>

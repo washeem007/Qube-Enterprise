@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Runs — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .run-prod-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 13px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .run-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Runs</h1>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-lg" type="button" onclick="openStartRun()">+ Start Run</button>
+          </div>
+        </div>
+
+        <div class="page-tabs">
+          <button id="r-live" class="page-tab active" type="button" onclick="setRunTab('Running')">
+            <span class="tab-dot-live"></span><span>Running Now</span>
+            <span class="tab-cnt tabular-nums" id="cnt-run-live">0</span>
+          </button>
+          <button id="r-all" class="page-tab" type="button" onclick="setRunTab('all')">
+            <span>History</span>
+            <span class="tab-cnt tabular-nums" id="cnt-run-all">0</span>
+          </button>
+        </div>
+
+        <div id="runs-live-board"></div>
+
+        <div id="runs-history-wrap" class="card" style="display:none;">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg><input id="run-search" placeholder="Search product or variant..."
+                  oninput="rPage=1; renderRuns()" /></div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Product &amp; Variant</th>
+                  <th>Started</th>
+                  <th>Ended</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="runs-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="runs-pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Start Run Pop-Up Modal -->
+  <div class="overlay" id="start-run-overlay" onclick="if(event.target===this) closeOverlay('start-run-overlay')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Start Run</h2><button class="icon-btn" type="button"
+          onclick="closeOverlay('start-run-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Unit<span class="req">*</span></label><select
+            class="form-select" id="sr-unit"></select></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Product<span class="req">*</span></label><select
+              class="form-select" id="sr-prod" onchange="syncRunVariants()"></select></div>
+          <div class="form-group"><label class="form-label">Variant<span class="req">*</span></label><select
+              class="form-select" id="sr-var"></select></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('start-run-overlay')">Cancel</button>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitStartRun()">Start
+            Run</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('runs', [{ label: 'Quality', href: 'index.html' }, { label: 'Runs' }]);
+
+    let rTab = 'Running', rPage = 1, rSize = 10, showAllIdle = false;
+
+    function initSelects() {
+      const s = getQState();
+      document.getElementById('sr-unit').innerHTML = s.units.map(u => `<option value="${u.id}">${u.name} — ${u.parent}</option>`).join('');
+      document.getElementById('sr-prod').innerHTML = s.products.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+      syncRunVariants();
+    }
+    function syncRunVariants() {
+      const s = getQState(); const p = s.products.find(x => x.name === document.getElementById('sr-prod').value);
+      document.getElementById('sr-var').innerHTML = (p ? p.variants : []).map(v => `<option>${v}</option>`).join('');
+    }
+
+    function setRunTab(t) {
+      rTab = t;
+      document.getElementById('r-live').classList.toggle('active', t === 'Running');
+      document.getElementById('r-all').classList.toggle('active', t === 'all');
+      document.getElementById('runs-live-board').style.display = t === 'Running' ? '' : 'none';
+      document.getElementById('runs-history-wrap').style.display = t === 'all' ? '' : 'none';
+      renderRuns();
+    }
+
+    function renderRuns() {
+      const s = getQState();
+      const scope = s.unitScope;
+      const scopedRuns = scope === 'all' ? s.runs : s.runs.filter(r => r.unitId === scope);
+      const scopedUnits = scope === 'all' ? s.units : s.units.filter(u => u.id === scope);
+      const activeRuns = scopedRuns.filter(r => r.status === 'Running');
+
+      document.getElementById('cnt-run-live').textContent = activeRuns.length;
+      document.getElementById('cnt-run-all').textContent = scopedRuns.length;
+
+      const activeUnitIds = activeRuns.map(r => r.unitId);
+      const idleUnits = scopedUnits.filter(u => !activeUnitIds.includes(u.id));
+
+      const activeCards = activeRuns.map(r => {
+        const u = getQUnit(s, r.unitId);
+        const batch = s.batches.find(b => b.unitId === r.unitId && b.status === 'Active');
+        const liveInst = s.instances.find(i => i.unitId === r.unitId && (i.status === 'In progress' || i.status === 'Pending approval'));
+        const sum = liveInst ? getInstanceAuditSummary(s, liveInst) : null;
+        let sparkVals = [], spLsl = null, spUsl = null, spUnit = '';
+        s.instances.filter(i => i.unitId === r.unitId).forEach(inst => {
+          Object.entries(inst.executions || {}).forEach(([tid, runs]) => {
+            const t = s.tests.find(x => x.id === tid); if (!t) return;
+            runs.forEach(ex => {
+              const np = (t.params || []).find(p => p.type === 'Numeric');
+              if (!np) return;
+              const v = (ex.values || {})[np.id];
+              const arr = Array.isArray(v) ? v : [v];
+              arr.forEach(x => { if (x !== '' && x != null && !isNaN(Number(x))) { sparkVals.push(Number(x)); spLsl = np.lsl; spUsl = np.usl; spUnit = np.unit || ''; } });
+            });
+          });
+        });
+        const latestVal = sparkVals.length ? sparkVals[sparkVals.length - 1] : null;
+
+        return `
+          <div class="vcard ${sum && sum.oosCount ? 'vcard-red' : 'vcard-green'}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:15.5px;">${u.name}</strong>
+                  <span class="pill pill-active"><span class="pill-dot"></span>Running</span>
+                </div>
+                <div class="cell-sub" style="margin-top:3px;">${u.parent} · Started ${r.started} by ${r.startedBy}</div>
+              </div>
+              <div style="text-align:right;">
+                ${sparkVals.length ? `${renderSparkSvg(sparkVals.slice(-6), spLsl, spUsl, 92, 26)}<div class="cell-sub tabular-nums" style="margin-top:2px;">Latest ${latestVal}${spUnit ? ' ' + spUnit : ''}</div>` : `<span class="tag">Running</span>`}
+              </div>
+            </div>
+
+            <div class="run-prod-box">
+              <div>
+                <div style="font-size:14px; font-weight:700; color:var(--text-primary);">${r.product}</div>
+                <div class="cell-sub">${r.variant}</div>
+              </div>
+              ${batch
+            ? `<a href="batches.html" class="tag mono-id" style="font-size:12px;">${batch.id}</a>`
+            : `<a href="batches.html" class="tag">No batch linked</a>`}
+            </div>
+
+            ${sum ? renderHealthStrip(sum, 'run-oos-' + r.id) : ''}
+
+            <div class="run-foot">
+              <a href="${liveInst ? 'execution.html?inst=' + liveInst.id : 'execution.html'}" class="btn btn-secondary btn-sm">Open Tests &rarr;</a>
+              <button class="btn btn-danger btn-sm" type="button" onclick="endRun('${r.id}')">End Run</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const visIdle = showAllIdle ? idleUnits : idleUnits.slice(0, 4);
+      const idleCards = visIdle.map(u => `
+        <div class="vcard vcard-idle clickable" onclick="openStartRun('${u.id}')">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <strong style="font-size:14px; color:var(--text-secondary);">${u.name}</strong>
+              <div class="cell-sub">${u.parent} · Ready</div>
+            </div>
+            <span class="btn btn-secondary btn-sm">+ Start Run</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('runs-live-board').innerHTML = `
+        ${activeCards
+          ? `<div class="vcard-grid" style="margin-bottom:16px;">${activeCards}</div>`
+          : `<div class="card" style="padding:32px; text-align:center; color:var(--text-muted); margin-bottom:16px;">No active runs</div>`}
+        ${idleUnits.length ? `
+          <div style="display:flex; align-items:center; justify-content:space-between; margin:16px 0 9px;">
+            <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted);">Available Units (${idleUnits.length})</span>
+            ${idleUnits.length > 4 ? `<button type="button" class="reveal-btn ${showAllIdle ? 'open' : ''}" onclick="showAllIdle=!showAllIdle; renderRuns()"><span class="caret">&#9656;</span><span>${showAllIdle ? 'Show less' : 'Show all ' + idleUnits.length}</span></button>` : ''}
+          </div>
+          <div class="vcard-grid">${idleCards}</div>
+        ` : ''}
+      `;
+
+      const q = (document.getElementById('run-search')?.value || '').toLowerCase();
+      const hist = scopedRuns.filter(r => !q || r.product.toLowerCase().includes(q) || r.variant.toLowerCase().includes(q));
+      const pg = paginate(hist, rPage, rSize); rPage = pg.page;
+      document.getElementById('runs-tbody').innerHTML = pg.items.map(r => `
+        <tr>
+          <td class="cell-primary">${getQUnit(s, r.unitId).name}</td>
+          <td><div class="cell-primary">${r.product}</div><div class="cell-sub">${r.variant}</div></td>
+          <td class="tabular-nums">${r.started}</td>
+          <td class="tabular-nums">${r.ended || '&mdash;'}</td>
+          <td>${qStatusPill(r.status)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('runs-pager').innerHTML = renderPagerHtml(pg, rSize, 'goRPage', 'setRSize');
+    }
+    function goRPage(n) { rPage = n; renderRuns(); }
+    function setRSize(n) { rSize = n; rPage = 1; renderRuns(); }
+
+    function openStartRun(unitId) {
+      if (unitId) document.getElementById('sr-unit').value = unitId;
+      openOverlay('start-run-overlay');
+    }
+    function commitStartRun() {
+      const s = getQState();
+      s.runs.unshift({
+        id: 'r-' + Date.now(), unitId: document.getElementById('sr-unit').value,
+        product: document.getElementById('sr-prod').value, variant: document.getElementById('sr-var').value,
+        started: window.QubeDates.nowShort(),
+        startedBy: getQActors().tester, ended: null, status: 'Running'
+      });
+      saveQState(s); closeOverlay('start-run-overlay'); showToast('Run started'); renderRuns();
+    }
+    function endRun(id) {
+      const s = getQState(); const r = s.runs.find(x => x.id === id);
+      r.status = 'Ended'; r.ended = window.QubeDates.nowShort();
+      saveQState(s); showToast('Run ended'); renderRuns();
+    }
+
+    initSelects(); renderRuns();
+    const _rp = new URLSearchParams(window.location.search);
+    if (_rp.get('action') === 'start') openStartRun(_rp.get('unit'));
+  </script>
+</body>
+
+</html>

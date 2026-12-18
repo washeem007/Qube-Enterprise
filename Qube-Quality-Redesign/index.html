@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Quality Overview — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    /* Headline Card + Shift Clock */
+    .jm-top-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 22px 14px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+    .jm-headline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .jm-hl-meta {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .jm-hl-main {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .jm-hl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .jm-hl-pill:hover { opacity: 0.9; transform: translateY(-1px); }
+    .jm-hl-pill.ok {
+      background: var(--status-active-bg);
+      color: var(--status-active-text);
+      border-color: rgba(34, 197, 94, 0.30);
+    }
+    .jm-hl-pill.bad {
+      background: var(--status-danger-bg);
+      color: var(--status-danger-text);
+      border-color: rgba(244, 63, 94, 0.48);
+    }
+    .jm-hl-pill .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+    }
+
+    /* Shift Clock Bar */
+    .jm-clock-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .jm-clock-track {
+      flex: 1;
+      min-width: 160px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .jm-clock-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563EB, #38BDF8);
+      transition: width 0.3s ease;
+    }
+    .jm-clock-text {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .jm-pace-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .jm-pace-pill.on {
+      background: var(--status-active-bg);
+      color: var(--status-active-text);
+      border: 1px solid var(--status-active-border, rgba(34, 197, 94, 0.30));
+    }
+    .jm-pace-pill.behind {
+      background: var(--status-draft-bg);
+      color: var(--status-draft-text);
+      border: 1px solid var(--status-draft-border, rgba(245, 158, 11, 0.36));
+    }
+
+    /* Journey Map Card */
+    .jm-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 20px 14px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+    .jm-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .jm-scope-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .jm-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .jm-toggle button {
+      min-height: 30px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .jm-toggle button.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    :root:not([data-theme="dark"]) .jm-toggle {
+      background: var(--divider, #E4E8EE);
+      border-color: var(--border);
+    }
+    :root:not([data-theme="dark"]) .jm-toggle button.active {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+    :root:not([data-theme="dark"]) .jm-stop.most-work .jm-ring-wrap {
+      box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.10), 0 4px 12px rgba(16, 24, 40, 0.08);
+    }
+    :root:not([data-theme="dark"]) .jm-flagged-btn.active {
+      background: #FEF3F2;
+      border-color: rgba(217, 45, 32, 0.45);
+      box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.09), 0 2px 6px rgba(16, 24, 40, 0.06);
+    }
+    :root:not([data-theme="dark"]) .jm-flagged-btn.active .jm-f-cnt {
+      background: linear-gradient(135deg, #EF4444, #B91C1C);
+      box-shadow: 0 2px 6px rgba(185, 28, 28, 0.28);
+    }
+    :root:not([data-theme="dark"]) .jm-popover {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 44px rgba(16, 24, 40, 0.16), 0 4px 12px rgba(16, 24, 40, 0.08);
+    }
+    :root:not([data-theme="dark"]) .jm-clock-fill {
+      background: linear-gradient(90deg, #1E40AF, #2563EB);
+    }
+    :root:not([data-theme="dark"]) .jm-drift-dot {
+      background: #1D4ED8;
+      box-shadow: 0 0 4px rgba(29, 78, 216, 0.40);
+    }
+    :root:not([data-theme="dark"]) .att-row,
+    :root:not([data-theme="dark"]) .jm-legend,
+    :root:not([data-theme="dark"]) .jm-clock-row,
+    :root:not([data-theme="dark"]) .km-limits {
+      border-color: var(--divider, #E4E8EE);
+    }
+
+    .jm-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .jm-canvas {
+      position: relative;
+      min-width: 720px;
+      height: 274px;
+      user-select: none;
+    }
+    .jm-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* Drifting motion dots along the solid blue track */
+    .jm-drift-track {
+      position: absolute;
+      top: 90px;
+      height: 8px;
+      transform: translateY(-50%);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .jm-drift-dot {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transform: translate(-100%, -50%);
+      background: #93C5FD;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+      animation: jmDrift 4.4s linear infinite;
+      opacity: 0;
+    }
+    :root:not([data-theme="dark"]) .jm-drift-dot {
+      background: #60A5FA;
+      box-shadow: 0 0 6px rgba(37, 99, 235, 0.65);
+    }
+    @keyframes jmDrift {
+      0% { left: 0%; opacity: 0; }
+      10% { opacity: 0.95; }
+      90% { opacity: 0.95; }
+      100% { left: 100%; opacity: 0; }
+    }
+
+    /* Gentle pulse ONLY for Flagged > 0 and Slowest step */
+    @keyframes jmPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes jmPulseBadge {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .jm-drift-dot { display: none !important; animation: none !important; }
+      .jm-flagged-btn.active .jm-f-cnt,
+      .jm-slow-pill { animation: none !important; }
+      .jm-ring-wrap { transition: none !important; }
+    }
+
+    /* Interactive Stop Buttons with Gradient-Arc Rings */
+    .jm-stop {
+      position: absolute;
+      top: 58px;
+      transform: translateX(-50%);
+      width: 146px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      z-index: 2;
+    }
+    .jm-ring-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .jm-ring-wrap svg {
+      position: absolute;
+      inset: 0;
+      width: 64px;
+      height: 64px;
+      transform: rotate(-90deg);
+    }
+    .jm-ring-num {
+      position: relative;
+      z-index: 1;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .jm-stop.is-empty .jm-ring-num {
+      color: var(--text-muted);
+    }
+    .jm-stop.most-work .jm-ring-wrap {
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.28), 0 0 0 1px rgba(56, 189, 248, 0.24);
+    }
+    .jm-stop:hover .jm-ring-wrap {
+      transform: scale(1.05);
+    }
+    .jm-stop.selected .jm-ring-wrap {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.36);
+    }
+    [data-theme="dark"] .jm-stop.selected .jm-ring-wrap {
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.42), 0 0 20px rgba(56, 189, 248, 0.20);
+    }
+    .jm-stop-name {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .jm-stop-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.25;
+      min-height: 15px;
+    }
+
+    /* Segment Wait-Time Labels */
+    .jm-seg-label {
+      position: absolute;
+      top: 102px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+      z-index: 2;
+      white-space: nowrap;
+    }
+    .jm-seg-avg {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+    }
+    .jm-seg-label.slow .jm-seg-avg {
+      color: var(--status-draft-text);
+    }
+    .jm-slow-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 9px;
+      border-radius: 999px;
+      background: var(--status-draft-bg);
+      color: var(--status-draft-text);
+      border: 1px solid rgba(245, 158, 11, 0.50);
+      animation: jmPulseBadge 2.4s ease-in-out infinite;
+    }
+
+    /* Red Flagged Branch Node */
+    .jm-flagged-btn {
+      position: absolute;
+      left: 50%;
+      top: 208px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 50px;
+      padding: 4px 16px 4px 5px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .jm-flagged-btn .jm-f-cnt {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+    }
+    .jm-flagged-btn.active {
+      background: var(--status-danger-bg);
+      border-color: rgba(244, 63, 94, 0.72);
+      color: var(--status-danger-text);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.24);
+    }
+    .jm-flagged-btn.active .jm-f-cnt {
+      background: linear-gradient(135deg, #FB7185, #E11D48);
+      border-color: transparent;
+      color: #FFF;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+      animation: jmPulse 2.4s ease-in-out infinite;
+    }
+    .jm-flagged-btn:hover { transform: translateX(-50%) scale(1.05); }
+    .jm-flagged-btn.selected {
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.36), 0 0 18px rgba(244, 63, 94, 0.26);
+    }
+
+    /* Dashed Amber Loop Label */
+    .jm-loop-btn {
+      position: absolute;
+      left: 60%;
+      top: 4px;
+      transform: translateX(-50%);
+      min-height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1.5px dashed var(--border-strong);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      z-index: 3;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .jm-loop-btn.active {
+      background: var(--status-draft-bg);
+      border-color: var(--status-draft-dot);
+      color: var(--status-draft-text);
+    }
+    .jm-loop-btn:hover { transform: translateX(-50%) scale(1.04); }
+    .jm-loop-btn.selected {
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.34);
+    }
+
+    .jm-legend {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Floating Hover / Tap Popover Card */
+    .jm-popover {
+      position: fixed;
+      z-index: 85;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-lg, 0 18px 44px rgba(0, 0, 0, 0.36));
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .jm-popover.open { display: flex; }
+    .jm-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .jm-pop-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .jm-pop-cnt {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .jm-pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .jm-pop-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .jm-pop-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .jm-pop-item-lbl { color: var(--text-primary); font-weight: 600; min-width: 0; }
+    .jm-pop-item-fact { color: var(--text-muted); text-align: right; font-size: 12px; flex-shrink: 0; max-width: 150px; }
+    .jm-pop-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .jm-pop-meta strong { color: var(--text-secondary); font-weight: 600; }
+    .jm-pop-foot {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Details Panel under Map */
+    .jm-details {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+    .jm-det-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .jm-det-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .jm-det-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .jm-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .jm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+    .jm-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .jm-chip .c-fact { color: var(--text-muted); font-weight: 400; }
+    .jm-chip .c-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .jm-chip.chip-muted { opacity: 0.72; border-style: dashed; color: var(--text-secondary); }
+    .jm-chip.chip-red { border-color: rgba(244, 63, 94, 0.55); }
+    .jm-chip.chip-red .c-fact { color: var(--status-danger-text); font-weight: 600; }
+    .jm-chip.chip-amber { border-color: rgba(245, 158, 11, 0.50); }
+    .jm-chip.chip-green { border-color: rgba(34, 197, 94, 0.42); }
+
+    /* Bottom Two-Column Row */
+    .jm-bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .jm-bottom-grid { grid-template-columns: 1fr; }
+    }
+    .att-list { display: flex; flex-direction: column; }
+    .att-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      min-height: 52px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: background 0.12s ease;
+    }
+    .att-row:last-child { border-bottom: none; }
+    .att-row:hover { background: var(--bg-hover); }
+    .att-main { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .att-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+    .att-right { font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0; padding-top: 1px; }
+    .att-empty { padding: 34px 18px; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+    .km-limits {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .cpk-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+    .cpk-pill.good { background: var(--status-active-bg); border-color: rgba(34, 197, 94, 0.35); color: var(--status-active-text); }
+    .cpk-pill.warn { background: var(--status-draft-bg); border-color: rgba(245, 158, 11, 0.40); color: var(--status-draft-text); }
+    .cpk-pill.bad { background: var(--status-danger-bg); border-color: rgba(244, 63, 94, 0.48); color: var(--status-danger-text); }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h1 class="page-title">Quality Overview</h1>
+            <span class="pill pill-active"><span class="pill-dot"></span>Live</span>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="refreshQOv()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span id="ref-time">Refresh</span>
+            </button>
+            <a href="runs.html?action=start" class="btn btn-secondary btn-lg">+ Start Run</a>
+            <a href="execution.html?tab=start" class="btn btn-primary btn-lg">+ Start Test Group</a>
+          </div>
+        </div>
+
+        <!-- PART 1 & 3: Headline Card + Shift Clock -->
+        <section class="jm-top-card" id="jm-top-card"></section>
+
+        <!-- PART 2 & 5: Quality Journey Map -->
+        <section class="jm-card">
+          <div class="jm-card-head">
+            <span class="jm-scope-note" id="jm-scope-note">Showing: Today (all shifts)</span>
+            <div class="jm-toggle" role="group" aria-label="Time scope">
+              <button type="button" id="tscope-today" class="active" onclick="setTimeScope('today')">Today</button>
+              <button type="button" id="tscope-shift" onclick="setTimeScope('shift')">This shift</button>
+            </div>
+          </div>
+          <div class="jm-scroll">
+            <div class="jm-canvas" id="jm-canvas"></div>
+          </div>
+          <div class="jm-legend">Blue line = how far today's work has moved. Red = problems found. Dashed = rejected work going back.</div>
+        </section>
+
+        <!-- Selected Stop Details Panel -->
+        <section class="jm-details" id="jm-details"></section>
+
+        <!-- Bottom Row: Needs Attention + Key Measure -->
+        <div class="jm-bottom-grid">
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Needs attention</h2>
+              <span class="tag tabular-nums" id="att-count">0</span>
+            </div>
+            <div class="att-list" id="att-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title" id="km-title">Key measure</h2>
+              <span class="cpk-pill tabular-nums" id="km-cpk">—</span>
+            </div>
+            <div class="card-body" id="km-body"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- PART 4: Reusable Hover / Tap Floating Card -->
+  <div class="jm-popover" id="jm-popover" role="dialog" aria-live="polite"></div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('overview', [{ label: 'Quality', href: 'index.html' }, { label: 'Overview' }]);
+
+    let timeScope = 'today'; // 'today' | 'shift'
+    let selectedStop = 'testing';
+    let lastModel = null;
+    let popCloseTimer = null;
+    let popOpenFor = null;
+
+    function parseTimeToMin(hhmm) {
+      const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+    }
+
+    function getCurrentShift(shifts) {
+      const active = (shifts || []).filter(sh => sh.status === 'Active');
+      if (!active.length) return { id: 'sh-default', name: 'Current Shift', start: '06:00', end: '14:00' };
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      for (const sh of active) {
+        const st = parseTimeToMin(sh.start);
+        const en = parseTimeToMin(sh.end);
+        if (st < en) {
+          if (nowMin >= st && nowMin < en) return sh;
+        } else {
+          if (nowMin >= st || nowMin < en) return sh;
+        }
+      }
+      return active[0];
+    }
+
+    function getShiftClock(shift) {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const st = parseTimeToMin(shift.start);
+      const en = parseTimeToMin(shift.end);
+      let totalMin = en > st ? (en - st) : (1440 - st + en);
+      if (totalMin <= 0) totalMin = 480;
+      let elapsedMin = en > st ? (nowMin - st) : (nowMin >= st ? nowMin - st : 1440 - st + nowMin);
+      elapsedMin = Math.max(0, Math.min(totalMin, elapsedMin));
+      const leftMin = Math.max(0, totalMin - elapsedMin);
+      const share = elapsedMin / totalMin;
+      return { totalMin, elapsedMin, leftMin, share };
+    }
+
+    function formatDuration(minutes) {
+      const m = Math.max(0, Math.round(minutes || 0));
+      if (m < 60) return `${m} m`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem ? `${h} h ${rem} m` : `${h} h`;
+    }
+
+    function formatAvg(minutes) {
+      const m = Math.round(minutes || 0);
+      if (m < 1) return 'avg <1 min';
+      if (m < 60) return `avg ${m} min`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem ? `avg ${h} h ${rem} m` : `avg ${h} h`;
+    }
+
+    function formatElapsed(minutes) {
+      const m = Math.max(0, Math.round(minutes || 0));
+      if (m < 1) return 'just now';
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem ? `${h} h ${rem} m` : `${h} h`;
+    }
+
+    function parseShortTimestamp(str, fallbackDateStr) {
+      const now = new Date();
+      const months = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const s = String(str || '').trim();
+      const m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})(?:\s+(\d{4}))?(?:,\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?)?$/i);
+      if (m) {
+        const day = Number(m[1]);
+        const mon = months[m[2].toLowerCase()] ?? now.getMonth();
+        const yr = m[3] ? Number(m[3]) : now.getFullYear();
+        let hr = m[4] ? Number(m[4]) : 12;
+        const mn = m[5] ? Number(m[5]) : 0;
+        if (m[6]) {
+          const ap = m[6].toUpperCase();
+          if (ap === 'PM' && hr < 12) hr += 12;
+          if (ap === 'AM' && hr === 12) hr = 0;
+        }
+        return new Date(yr, mon, day, hr, mn, 0, 0).getTime();
+      }
+      if (fallbackDateStr) {
+        const fb = String(fallbackDateStr).match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+        if (fb) return new Date(Number(fb[3]), months[fb[2].toLowerCase()] ?? now.getMonth(), Number(fb[1]), 12, 0).getTime();
+      }
+      return 0;
+    }
+
+    function groupMatchesShift(g, shift) {
+      if (g.shiftId) return g.shiftId === shift.id;
+      const key = (shift.name || '').trim().split(/\s+/)[0].toLowerCase();
+      const lower = (g.name || '').toLowerCase();
+      if (/\b(morning|evening|night)\b/.test(lower)) return lower.includes(key);
+      return true;
+    }
+
+    function instMatchesShift(inst, shift) {
+      const key = (shift.name || '').trim().split(/\s+/)[0].toLowerCase();
+      return (inst.shift || '').toLowerCase().includes(key);
+    }
+
+    function term(prof, n) {
+      if (prof && prof.groupLabel) {
+        if (typeof prof.groupLabel === 'object') return n === 1 ? prof.groupLabel.singular : prof.groupLabel.plural;
+        return String(prof.groupLabel);
+      }
+      return n === 1 ? 'test group' : 'test groups';
+    }
+
+    function earliestExecMs(inst) {
+      let best = Infinity;
+      Object.values(inst.executions || {}).forEach(runs => {
+        runs.forEach(r => {
+          const ts = r.timeMs || parseShortTimestamp(r.time, inst.date);
+          if (ts && ts < best) best = ts;
+        });
+      });
+      return best === Infinity ? null : best;
+    }
+
+    function avgArr(arr) {
+      if (!arr.length) return null;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function computeModel() {
+      const s = getQState();
+      const prof = getQProfile() || {};
+      const scope = s.unitScope || 'all';
+      const filtU = arr => scope === 'all' ? (arr || []) : (arr || []).filter(x => x.unitId === scope);
+      const scopeUnit = scope === 'all' ? null : getQUnit(s, scope);
+      const scopeLabel = scopeUnit ? scopeUnit.name : (prof.orgName || 'All Units');
+
+      const todayStr = window.QubeDates ? window.QubeDates.todayFull() : '';
+      const curShift = getCurrentShift(s.shifts);
+      const clock = getShiftClock(curShift);
+      const nowMs = Date.now();
+
+      // Current-shift stats for Shift Clock pace check (always apples-to-apples)
+      const allActiveGroups = filtU(s.testGroups).filter(g => g.status === 'Active');
+      const allTodayInsts = filtU(s.instances).filter(i => i.date === todayStr);
+      const shiftPlanned = allActiveGroups.filter(g => groupMatchesShift(g, curShift));
+      const shiftInsts = allTodayInsts.filter(i => instMatchesShift(i, curShift));
+      const shiftDoneOrWait = shiftInsts.filter(i => i.status === 'Approved' || i.status === 'Pending approval').length;
+      const paceShare = shiftPlanned.length ? (shiftDoneOrWait / shiftPlanned.length) : 0;
+      const onPace = shiftPlanned.length ? (paceShare >= clock.share) : true;
+
+      // UNIFIED SCOPE for everything on the page (Today vs This shift)
+      const planned = timeScope === 'shift' ? shiftPlanned : allActiveGroups;
+      const started = timeScope === 'shift' ? shiftInsts : allTodayInsts;
+      const startedGroupIds = new Set(started.map(i => i.groupId));
+      const notStarted = planned.filter(g => !startedGroupIds.has(g.id));
+
+      const testing = started.filter(i => i.status === 'In progress');
+      const waiting = started.filter(i => i.status === 'Pending approval').map(i => {
+        const ts = i.submittedAtMs || parseShortTimestamp(i.submittedAt, i.date);
+        const elapsedMin = ts ? Math.max(0, (nowMs - ts) / 60000) : 0;
+        return { inst: i, ts, elapsedMin };
+      });
+      const approved = started.filter(i => i.status === 'Approved');
+      const rejected = started.filter(i => i.status === 'Rejected').map(i => ({
+        inst: i,
+        ts: i.rejectedAtMs || i.submittedAtMs || parseShortTimestamp(i.submittedAt, i.date)
+      }));
+
+      // Invariant check (Part 1)
+      const breakdownSum = testing.length + waiting.length + approved.length + rejected.length;
+      if (started.length > planned.length) {
+        console.warn(`[Quality Overview] Count invariant broken: Started (${started.length}) > Planned (${planned.length})`, { timeScope, scope });
+      }
+      if (started.length !== breakdownSum) {
+        console.warn(`[Quality Overview] Count invariant broken: Started (${started.length}) !== Testing+Waiting+Approved+SentBack (${breakdownSum})`, {
+          timeScope, scope, testing: testing.length, waiting: waiting.length, approved: approved.length, rejected: rejected.length
+        });
+      }
+
+      // Flagged readings within the SAME unified scope
+      const flagged = [];
+      started.forEach(i => {
+        const u = getQUnit(s, i.unitId);
+        const sum = getInstanceAuditSummary(s, i);
+        (sum.oosItems || []).forEach(item => {
+          flagged.push({
+            inst: i,
+            unit: u,
+            testId: item.testId,
+            execId: item.execId,
+            paramName: item.paramName,
+            value: item.value,
+            unitStr: item.unit || '',
+            lsl: item.lsl,
+            usl: item.usl,
+            type: item.type,
+            time: item.time || i.date,
+            ts: parseShortTimestamp(item.time, i.date)
+          });
+        });
+      });
+
+      // Segment Wait Times (Part 2)
+      const d0 = [], d1 = [], d2 = [], d3 = [];
+      started.forEach(i => {
+        const stMs = i.startedAtMs || earliestExecMs(i);
+        const plMs = i.plannedAtMs;
+        if (plMs && stMs && stMs >= plMs) {
+          const diff = (stMs - plMs) / 60000;
+          if (diff <= 720) d0.push(diff);
+        }
+        const ftMs = i.firstTestAtMs || earliestExecMs(i);
+        if (stMs && ftMs && ftMs >= stMs) {
+          const diff = (ftMs - stMs) / 60000;
+          if (diff <= 720) d1.push(diff);
+        }
+        const subMs = i.submittedAtMs || parseShortTimestamp(i.submittedAt, i.date);
+        if (stMs && subMs && subMs >= stMs) {
+          const diff = (subMs - stMs) / 60000;
+          if (diff <= 720) d2.push(diff);
+        }
+        const appMs = i.approvedAtMs;
+        if (subMs && appMs && appMs >= subMs) {
+          const diff = (appMs - subMs) / 60000;
+          if (diff <= 720) d3.push(diff);
+        }
+      });
+      const segAvgs = [avgArr(d0), avgArr(d1), avgArr(d2), avgArr(d3)];
+      let slowestIdx = -1, slowestVal = -1;
+      segAvgs.forEach((v, idx) => {
+        if (v !== null && v > 0 && v > slowestVal) { slowestVal = v; slowestIdx = idx; }
+      });
+
+      // Needs attention (same unified scope, newest first)
+      const attention = [];
+      flagged.forEach(f => {
+        attention.push({
+          kind: 'flagged',
+          ts: f.ts,
+          title: `${f.unit.name} · ${f.paramName}`,
+          sub: `${f.inst.groupName} · Out of range`,
+          right: `${f.value}${f.unitStr ? ' ' + f.unitStr : ''}`,
+          rightColor: 'var(--status-danger-text)',
+          dotColor: '#F43F5E',
+          href: `execution.html?inst=${encodeURIComponent(f.inst.id)}${f.testId && f.execId ? `&test=${encodeURIComponent(f.testId)}&exec=${encodeURIComponent(f.execId)}` : ''}`
+        });
+      });
+      waiting.filter(w => w.elapsedMin > 30).forEach(w => {
+        const u = getQUnit(s, w.inst.unitId);
+        attention.push({
+          kind: 'waiting',
+          ts: w.ts,
+          title: `${u.name} · Waiting approval`,
+          sub: `${w.inst.groupName} · Submitted by ${w.inst.submittedBy || 'Tester'}`,
+          right: `Waiting ${formatElapsed(w.elapsedMin)}`,
+          rightColor: 'var(--status-draft-text)',
+          dotColor: '#F59E0B',
+          href: `approvals.html?inst=${encodeURIComponent(w.inst.id)}`
+        });
+      });
+      rejected.forEach(r => {
+        const u = getQUnit(s, r.inst.unitId);
+        attention.push({
+          kind: 'rejected',
+          ts: r.ts,
+          title: `${u.name} · Sent back to fix`,
+          sub: r.inst.reviewerNote || `${r.inst.groupName} was rejected`,
+          right: 'Rejected',
+          rightColor: 'var(--status-danger-text)',
+          dotColor: '#F59E0B',
+          href: `execution.html?inst=${encodeURIComponent(r.inst.id)}`
+        });
+      });
+      attention.sort((a, b) => b.ts - a.ts);
+
+      // Key measure (same unified scope)
+      const kmCfg = prof.keyMeasure || null;
+      let kmParam = null;
+      if (kmCfg) {
+        for (const t of (s.tests || [])) {
+          const found = (t.params || []).find(p => p.id === kmCfg.paramId || p.name === kmCfg.name);
+          if (found) { kmParam = found; break; }
+        }
+      }
+      const kmReadings = [];
+      if (kmParam) {
+        started.forEach(i => {
+          Object.values(i.executions || {}).forEach(runs => {
+            runs.slice().sort((a, b) => (a.num || 0) - (b.num || 0)).forEach(r => {
+              const v = (r.values || {})[kmParam.id];
+              const arr = Array.isArray(v) ? v : [v];
+              arr.forEach((x, idx) => {
+                if (x !== '' && x != null && !isNaN(Number(x))) {
+                  kmReadings.push({
+                    label: arr.length > 1 ? `#${r.num}.${idx + 1}` : `#${r.num}`,
+                    val: Number(x),
+                    ts: parseShortTimestamp(r.time, i.date) + idx
+                  });
+                }
+              });
+            });
+          });
+        });
+        kmReadings.sort((a, b) => a.ts - b.ts);
+      }
+
+      let cpk = null;
+      if (kmParam && kmParam.lsl != null && kmParam.usl != null && kmReadings.length >= 2) {
+        const vals = kmReadings.map(r => r.val);
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (vals.length - 1);
+        const sd = Math.sqrt(variance);
+        if (sd > 0) cpk = Math.min(kmParam.usl - mean, mean - kmParam.lsl) / (3 * sd);
+      }
+
+      return {
+        s, prof, scopeLabel, curShift, clock, onPace, shiftPlanned, todayStr, nowMs,
+        planned, started, notStarted, testing, waiting, approved, flagged, rejected,
+        segAvgs, slowestIdx, attention, kmCfg, kmParam, kmReadings, cpk
+      };
+    }
+
+    function renderTopCard(m) {
+      const problems = m.flagged.length + m.rejected.length;
+      const scopeTag = timeScope === 'shift' ? `${m.curShift.name} · ${m.curShift.start}–${m.curShift.end}` : `Today (all shifts) · Current: ${m.curShift.name}`;
+      const whenWord = timeScope === 'shift' ? 'this shift' : 'today';
+      const mainLine = `${m.planned.length} ${term(m.prof, m.planned.length)} planned ${whenWord}, ${m.approved.length} approved so far`;
+      const pillTarget = m.flagged.length ? 'flagged' : (m.rejected.length ? 'rejected' : 'approved');
+
+      const pct = Math.round(m.clock.share * 100);
+      const clockText = `${formatDuration(m.clock.elapsedMin)} of ${formatDuration(m.clock.totalMin)} · ${formatDuration(m.clock.leftMin)} left`;
+
+      document.getElementById('jm-top-card').innerHTML = `
+        <div class="jm-headline-row">
+          <div>
+            <div class="jm-hl-meta">${scopeTag} · ${m.scopeLabel}</div>
+            <div class="jm-hl-main">${mainLine}</div>
+          </div>
+          <button type="button" class="jm-hl-pill ${problems ? 'bad' : 'ok'}" onclick="selectStop('${pillTarget}')">
+            <span class="dot"></span>
+            <span class="tabular-nums">${problems ? `${problems} ${problems === 1 ? 'problem' : 'problems'}` : 'All on track'}</span>
+          </button>
+        </div>
+        <div class="jm-clock-row">
+          <div class="jm-clock-track" aria-label="Shift progress ${pct}%">
+            <div class="jm-clock-fill" style="width:${pct}%;"></div>
+          </div>
+          <span class="jm-clock-text tabular-nums">${m.curShift.name}: ${clockText}</span>
+          <span class="jm-pace-pill ${m.onPace ? 'on' : 'behind'}">${m.onPace ? 'On pace' : 'Behind pace'}</span>
+        </div>
+      `;
+    }
+
+    function getThemeTokens() {
+      const cs = getComputedStyle(document.documentElement);
+      const get = (k, fb) => (cs.getPropertyValue(k) || '').trim() || fb;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        isDark,
+        blue: get('--jm-blue', isDark ? '#38BDF8' : '#1D4ED8'),
+        blueG1: get('--jm-blue-g1', isDark ? '#3B82F6' : '#1E40AF'),
+        blueG2: get('--jm-blue-g2', isDark ? '#60A5FA' : '#2563EB'),
+        cyanG1: get('--jm-cyan-g1', isDark ? '#0284C7' : '#1D4ED8'),
+        cyanG2: get('--jm-cyan-g2', isDark ? '#38BDF8' : '#0284C7'),
+        amber: get('--jm-amber', isDark ? '#F59E0B' : '#B45309'),
+        amberG1: get('--jm-amber-g1', isDark ? '#D97706' : '#B45309'),
+        amberG2: get('--jm-amber-g2', isDark ? '#FBBF24' : '#D97706'),
+        greenG1: get('--jm-green-g1', isDark ? '#059669' : '#047857'),
+        greenG2: get('--jm-green-g2', isDark ? '#34D399' : '#059669'),
+        red: get('--jm-red', isDark ? '#F43F5E' : '#DC2626'),
+        faded: get('--jm-faded', isDark ? 'rgba(148, 163, 184, 0.24)' : '#CBD2DC'),
+        ringTrack: get('--jm-ring-track', isDark ? '#334358' : '#CBD2DC'),
+        ringTrackOp: get('--jm-ring-track-opacity', isDark ? '0.35' : '0.72')
+      };
+    }
+
+    function ringSvgHtml(id, ratio, gradColors, isEmpty, tk) {
+      const r = 26;
+      const c = 2 * Math.PI * r;
+      const clamped = isEmpty ? 0 : Math.max(0.06, Math.min(1, ratio));
+      const off = c * (1 - clamped);
+      const [c1, c2] = gradColors;
+      return `
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="jm-g-${id}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c1}" />
+              <stop offset="100%" stop-color="${c2}" />
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="${tk.ringTrack}" stroke-opacity="${tk.ringTrackOp}" stroke-width="5.5" />
+          ${!isEmpty ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="url(#jm-g-${id})" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" />` : ''}
+        </svg>
+      `;
+    }
+
+    function renderMap(m) {
+      document.getElementById('jm-scope-note').textContent = timeScope === 'shift'
+        ? `Showing: ${m.curShift.name} (${m.curShift.start}–${m.curShift.end})`
+        : 'Showing: Today (all shifts)';
+      document.getElementById('tscope-today').classList.toggle('active', timeScope === 'today');
+      document.getElementById('tscope-shift').classList.toggle('active', timeScope === 'shift');
+
+      const tk = getThemeTokens();
+      const denom = Math.max(1, m.planned.length);
+      const stops = [
+        { id: 'planned', x: 10, count: m.planned.length, name: 'Planned', sub: timeScope === 'shift' ? 'This shift' : 'Today', grad: [tk.blueG1, tk.blueG2] },
+        { id: 'started', x: 30, count: m.started.length, name: 'Started', sub: `${m.notStarted.length} not started yet`, grad: [tk.blueG1, tk.cyanG2] },
+        { id: 'testing', x: 50, count: m.testing.length, name: 'Testing', sub: 'In progress', grad: [tk.cyanG1, tk.cyanG2] },
+        { id: 'waiting', x: 70, count: m.waiting.length, name: 'Waiting approval', sub: 'Pending review', grad: [tk.amberG1, tk.amberG2] },
+        { id: 'approved', x: 90, count: m.approved.length, name: 'Approved', sub: timeScope === 'shift' ? 'This shift' : 'Today', grad: [tk.greenG1, tk.greenG2] }
+      ];
+
+      let furthest = -1;
+      stops.forEach((st, idx) => { if (st.count > 0) furthest = idx; });
+
+      // Stop with the most live work (indices 1..4) gets a soft glow; fallback to 0 if all live are 0
+      let mostWorkId = null, maxWork = 0;
+      stops.slice(1).forEach(st => { if (st.count > maxWork) { maxWork = st.count; mostWorkId = st.id; } });
+      if (!mostWorkId && stops[0].count > 0) mostWorkId = 'planned';
+
+      const blueStroke = tk.blue;
+      const fadedStroke = tk.faded;
+      const amberStroke = tk.amber;
+      const redStroke = m.flagged.length ? tk.red : fadedStroke;
+      const loopStroke = m.rejected.length ? tk.amber : fadedStroke;
+
+      const segments = [];
+      for (let i = 0; i < 4; i++) {
+        const x1 = stops[i].x * 10;
+        const x2 = stops[i + 1].x * 10;
+        const isSlow = i === m.slowestIdx;
+        const lit = i < furthest;
+        const stroke = isSlow ? amberStroke : (lit ? blueStroke : fadedStroke);
+        segments.push(`<line x1="${x1}" y1="90" x2="${x2}" y2="90" stroke="${stroke}" stroke-width="${lit || isSlow ? 4 : 3}" stroke-linecap="round" />`);
+      }
+
+      const driftHtml = furthest > 0 ? `
+        <div class="jm-drift-track" style="left:10%; width:${furthest * 20}%;">
+          <span class="jm-drift-dot" style="animation-delay:0s;"></span>
+          <span class="jm-drift-dot" style="animation-delay:-1.45s;"></span>
+          <span class="jm-drift-dot" style="animation-delay:-2.9s;"></span>
+        </div>
+      ` : '';
+
+      const segLabelsHtml = m.segAvgs.map((avg, i) => {
+        if (avg === null) return '';
+        const midX = (stops[i].x + stops[i + 1].x) / 2;
+        const isSlow = i === m.slowestIdx;
+        return `
+          <div class="jm-seg-label ${isSlow ? 'slow' : ''}" style="left:${midX}%;">
+            <span class="jm-seg-avg tabular-nums">${formatAvg(avg)}</span>
+            ${isSlow ? `<span class="jm-slow-pill">Slowest step</span>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('jm-canvas').innerHTML = `
+        <svg class="jm-svg" viewBox="0 0 1000 274" preserveAspectRatio="none" aria-hidden="true">
+          ${segments.join('')}
+          <!-- Dashed amber return loop: Waiting approval (700) -> Testing (500) -->
+          <path d="M 700 58 C 700 16, 500 16, 500 54" fill="none" stroke="${loopStroke}" stroke-width="2.5" stroke-dasharray="6 5" />
+          <polygon points="494,50 506,50 500,59" fill="${loopStroke}" />
+          <!-- Red downward branch: Testing (500) -> Flagged -->
+          <line x1="500" y1="172" x2="500" y2="202" stroke="${redStroke}" stroke-width="2.5" stroke-linecap="round" />
+          <polygon points="495,199 505,199 500,208" fill="${redStroke}" />
+        </svg>
+
+        ${driftHtml}
+        ${segLabelsHtml}
+
+        <button type="button" class="jm-loop-btn ${m.rejected.length ? 'active' : ''} ${selectedStop === 'rejected' ? 'selected' : ''}" data-jm-target="rejected" onclick="handleNodeClick(event, 'rejected')">
+          Sent back to fix: <span class="tabular-nums">${m.rejected.length}</span>
+        </button>
+
+        ${stops.map(st => {
+          const isEmpty = st.count === 0;
+          const isMost = st.id === mostWorkId;
+          return `
+            <button type="button" class="jm-stop ${isEmpty ? 'is-empty' : ''} ${isMost ? 'most-work' : ''} ${selectedStop === st.id ? 'selected' : ''}" style="left:${st.x}%;" data-jm-target="${st.id}" onclick="handleNodeClick(event, '${st.id}')">
+              <span class="jm-ring-wrap">
+                ${ringSvgHtml(st.id, st.count / denom, st.grad, isEmpty, tk)}
+                <span class="jm-ring-num tabular-nums">${st.count}</span>
+              </span>
+              <span class="jm-stop-name">${st.name}</span>
+              <span class="jm-stop-sub">${st.sub}</span>
+            </button>
+          `;
+        }).join('')}
+
+        <button type="button" class="jm-flagged-btn ${m.flagged.length ? 'active' : ''} ${selectedStop === 'flagged' ? 'selected' : ''}" data-jm-target="flagged" onclick="handleNodeClick(event, 'flagged')">
+          <span class="jm-f-cnt tabular-nums">${m.flagged.length}</span>
+          <span>Flagged</span>
+        </button>
+      `;
+
+      // Bind desktop hover listeners
+      document.querySelectorAll('[data-jm-target]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+          if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+            openPopover(btn.dataset.jmTarget, btn);
+          }
+        });
+        btn.addEventListener('mouseleave', scheduleClosePopover);
+      });
+    }
+
+    function uniqueNames(arr) {
+      return [...new Set(arr.filter(Boolean))];
+    }
+
+    function buildPopoverContent(m, id) {
+      const s = m.s;
+      const nowMs = m.nowMs;
+      let title = '', count = 0, items = [], oldest = null, people = [], openHref = 'execution.html';
+
+      if (id === 'planned') {
+        title = 'Planned'; count = m.planned.length; openHref = 'execution.html';
+        const startedMap = new Map(m.started.map(i => [i.groupId, i]));
+        items = m.planned.slice(0, 4).map(g => {
+          const u = getQUnit(s, g.unitId);
+          const live = startedMap.get(g.id);
+          return { lbl: u.name, fact: live ? live.status.toLowerCase() : 'not started' };
+        });
+      } else if (id === 'started') {
+        title = 'Started'; count = m.started.length; openHref = 'execution.html';
+        items = m.started.slice(0, 4).map(i => ({ lbl: getQUnit(s, i.unitId).name, fact: i.status.toLowerCase() }));
+        const sorted = m.started.slice().sort((a, b) => (a.startedAtMs || 0) - (b.startedAtMs || 0));
+        if (sorted[0] && sorted[0].startedAtMs) {
+          oldest = `${getQUnit(s, sorted[0].unitId).name} (${formatElapsed((nowMs - sorted[0].startedAtMs) / 60000)} ago)`;
+        }
+        people = uniqueNames(m.started.map(i => i.startedBy || i.submittedBy));
+      } else if (id === 'testing') {
+        title = 'Testing'; count = m.testing.length; openHref = 'execution.html';
+        items = m.testing.slice(0, 4).map(i => {
+          const u = getQUnit(s, i.unitId);
+          const sum = getInstanceAuditSummary(s, i);
+          return { lbl: u.name, fact: sum.oosCount ? `${sum.oosCount} flagged` : 'in progress' };
+        });
+        const sorted = m.testing.slice().sort((a, b) => (a.startedAtMs || 0) - (b.startedAtMs || 0));
+        if (sorted[0] && sorted[0].startedAtMs) {
+          oldest = `${getQUnit(s, sorted[0].unitId).name} (${formatElapsed((nowMs - sorted[0].startedAtMs) / 60000)})`;
+        }
+        people = uniqueNames(m.testing.map(i => i.startedBy));
+      } else if (id === 'waiting') {
+        title = 'Waiting approval'; count = m.waiting.length; openHref = 'approvals.html';
+        items = m.waiting.slice(0, 4).map(w => ({ lbl: getQUnit(s, w.inst.unitId).name, fact: `waiting ${formatElapsed(w.elapsedMin)}` }));
+        const sorted = m.waiting.slice().sort((a, b) => b.elapsedMin - a.elapsedMin);
+        if (sorted[0]) oldest = `${getQUnit(s, sorted[0].inst.unitId).name} (waiting ${formatElapsed(sorted[0].elapsedMin)})`;
+        people = uniqueNames(m.waiting.map(w => w.inst.submittedBy));
+      } else if (id === 'approved') {
+        title = 'Approved'; count = m.approved.length; openHref = 'approvals.html';
+        items = m.approved.slice(0, 4).map(i => ({ lbl: getQUnit(s, i.unitId).name, fact: i.submittedAt || 'approved' }));
+        people = uniqueNames(m.approved.map(i => i.submittedBy));
+      } else if (id === 'flagged') {
+        title = 'Flagged readings'; count = m.flagged.length;
+        openHref = m.flagged[0]
+          ? `execution.html?inst=${encodeURIComponent(m.flagged[0].inst.id)}${m.flagged[0].testId && m.flagged[0].execId ? `&test=${encodeURIComponent(m.flagged[0].testId)}&exec=${encodeURIComponent(m.flagged[0].execId)}` : ''}`
+          : 'execution.html';
+        items = m.flagged.slice(0, 4).map(f => {
+          const lim = (f.lsl != null && f.usl != null) ? ` (${f.lsl}–${f.usl})` : ' (Expected Yes)';
+          return { lbl: `${f.unit.name} · ${f.paramName}`, fact: `${f.value}${f.unitStr ? ' ' + f.unitStr : ''}${lim}` };
+        });
+        const sorted = m.flagged.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        if (sorted[0] && sorted[0].ts) oldest = `${sorted[0].unit.name} (${formatElapsed((nowMs - sorted[0].ts) / 60000)} ago)`;
+      } else if (id === 'rejected') {
+        title = 'Sent back to fix'; count = m.rejected.length; openHref = 'execution.html';
+        items = m.rejected.slice(0, 4).map(r => ({
+          lbl: getQUnit(s, r.inst.unitId).name,
+          fact: r.inst.reviewerNote ? (r.inst.reviewerNote.slice(0, 38) + (r.inst.reviewerNote.length > 38 ? '…' : '')) : 'Rejected'
+        }));
+        const sorted = m.rejected.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        if (sorted[0] && sorted[0].ts) oldest = `${getQUnit(s, sorted[0].inst.unitId).name} (${formatElapsed((nowMs - sorted[0].ts) / 60000)} ago)`;
+        people = uniqueNames(m.rejected.map(r => r.inst.submittedBy || r.inst.startedBy));
+      }
+
+      const moreCnt = Math.max(0, count - items.length);
+      return `
+        <div class="jm-pop-head">
+          <span class="jm-pop-title">${title}</span>
+          <span class="jm-pop-cnt tabular-nums">${count}</span>
+        </div>
+        ${items.length ? `
+          <div class="jm-pop-list">
+            ${items.map(it => `
+              <div class="jm-pop-item">
+                <span class="jm-pop-item-lbl">${it.lbl}</span>
+                <span class="jm-pop-item-fact tabular-nums">${it.fact}</span>
+              </div>
+            `).join('')}
+            ${moreCnt ? `<div style="font-size:12px; color:var(--text-muted);">+${moreCnt} more</div>` : ''}
+          </div>
+        ` : `<div style="font-size:12.5px; color:var(--text-muted);">Nothing here right now.</div>`}
+        ${(oldest || people.length) ? `
+          <div class="jm-pop-meta">
+            ${oldest ? `<div>Oldest: <strong class="tabular-nums">${oldest}</strong></div>` : ''}
+            ${people.length ? `<div>People: <strong>${people.join(', ')}</strong></div>` : ''}
+          </div>
+        ` : ''}
+        <div class="jm-pop-foot">
+          <a href="${openHref}" class="btn btn-primary btn-xs">Open &rarr;</a>
+        </div>
+      `;
+    }
+
+    function openPopover(id, anchorEl) {
+      if (!lastModel || !anchorEl) return;
+      clearTimeout(popCloseTimer);
+      const pop = document.getElementById('jm-popover');
+      pop.innerHTML = buildPopoverContent(lastModel, id);
+      pop.classList.add('open');
+      popOpenFor = id;
+
+      const rect = anchorEl.getBoundingClientRect();
+      const pw = pop.offsetWidth || 300;
+      const ph = pop.offsetHeight || 180;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 12;
+
+      let left = rect.left + rect.width / 2 - pw / 2;
+      left = Math.max(pad, Math.min(vw - pw - pad, left));
+      let top = rect.bottom + 10;
+      if (top + ph > vh - pad) top = rect.top - ph - 10;
+      top = Math.max(pad, Math.min(vh - ph - pad, top));
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+
+    function scheduleClosePopover() {
+      clearTimeout(popCloseTimer);
+      popCloseTimer = setTimeout(closePopover, 160);
+    }
+
+    function closePopover() {
+      clearTimeout(popCloseTimer);
+      const pop = document.getElementById('jm-popover');
+      if (pop) pop.classList.remove('open');
+      popOpenFor = null;
+    }
+
+    function handleNodeClick(e, id) {
+      e.stopPropagation();
+      const isTouch = (window.matchMedia && window.matchMedia('(hover: none)').matches) || e.pointerType === 'touch';
+      const wasSame = popOpenFor === id;
+      selectedStop = id;
+      if (lastModel) {
+        renderMap(lastModel);
+        renderDetails(lastModel);
+      }
+      if (isTouch) {
+        if (wasSame) closePopover();
+        else {
+          const freshBtn = document.querySelector(`[data-jm-target="${id}"]`);
+          openPopover(id, freshBtn);
+        }
+      } else {
+        const freshBtn = document.querySelector(`[data-jm-target="${id}"]`);
+        openPopover(id, freshBtn);
+      }
+    }
+
+    function renderDetails(m) {
+      const s = m.s;
+      const startedMap = new Map(m.started.map(i => [i.groupId, i]));
+      let title = '', sub = '', chips = [];
+
+      if (selectedStop === 'planned') {
+        title = `Planned · ${m.planned.length}`;
+        sub = `Active ${term(m.prof, m.planned.length)} ${timeScope === 'shift' ? 'for ' + m.curShift.name : 'today'}.`;
+        chips = m.planned.map(g => {
+          const u = getQUnit(s, g.unitId);
+          const live = startedMap.get(g.id);
+          return {
+            label: u.name,
+            fact: live ? live.status.toLowerCase() : 'not started yet',
+            href: live ? `execution.html?inst=${encodeURIComponent(live.id)}` : 'execution.html?tab=start',
+            cls: live ? '' : 'chip-muted',
+            dot: live ? '#3B82F6' : '#94A3B8'
+          };
+        });
+      } else if (selectedStop === 'started') {
+        title = `Started · ${m.started.length}`;
+        sub = `${m.started.length} started, ${m.notStarted.length} not started yet.`;
+        chips = [
+          ...m.started.map(i => {
+            const u = getQUnit(s, i.unitId);
+            return {
+              label: u.name,
+              fact: i.status.toLowerCase(),
+              href: i.status === 'Pending approval' ? `approvals.html?inst=${encodeURIComponent(i.id)}` : `execution.html?inst=${encodeURIComponent(i.id)}`,
+              cls: i.status === 'Approved' ? 'chip-green' : '',
+              dot: i.status === 'Approved' ? '#22C55E' : (i.status === 'Pending approval' ? '#F59E0B' : '#3B82F6')
+            };
+          }),
+          ...m.notStarted.map(g => {
+            const u = getQUnit(s, g.unitId);
+            return { label: u.name, fact: 'not started yet', href: 'execution.html?tab=start', cls: 'chip-muted', dot: '#94A3B8' };
+          })
+        ];
+      } else if (selectedStop === 'testing') {
+        title = `Testing · ${m.testing.length}`;
+        sub = `Live ${term(m.prof, m.testing.length)} currently in progress.`;
+        chips = m.testing.map(i => {
+          const u = getQUnit(s, i.unitId);
+          const sum = getInstanceAuditSummary(s, i);
+          const doneCnt = Object.values(i.executions || {}).reduce((a, arr) => a + arr.filter(r => r.status === 'Submitted').length, 0);
+          return {
+            label: u.name,
+            fact: sum.oosCount ? `${sum.oosCount} flagged` : `${doneCnt} ${doneCnt === 1 ? 'test' : 'tests'} done`,
+            href: `execution.html?inst=${encodeURIComponent(i.id)}`,
+            cls: sum.oosCount ? 'chip-red' : '',
+            dot: sum.oosCount ? '#F43F5E' : '#3B82F6'
+          };
+        });
+      } else if (selectedStop === 'waiting') {
+        title = `Waiting approval · ${m.waiting.length}`;
+        sub = `Submitted ${term(m.prof, m.waiting.length)} waiting for review.`;
+        chips = m.waiting.map(w => ({
+          label: getQUnit(s, w.inst.unitId).name,
+          fact: `waiting ${formatElapsed(w.elapsedMin)}`,
+          href: `approvals.html?inst=${encodeURIComponent(w.inst.id)}`,
+          cls: 'chip-amber',
+          dot: '#F59E0B'
+        }));
+      } else if (selectedStop === 'approved') {
+        title = `Approved · ${m.approved.length}`;
+        const tWord = term(m.prof, m.approved.length);
+        sub = `${tWord[0].toUpperCase() + tWord.slice(1)} approved ${timeScope === 'shift' ? 'this shift' : 'today'}.`;
+        chips = m.approved.map(i => ({
+          label: getQUnit(s, i.unitId).name,
+          fact: i.submittedAt || 'approved',
+          href: `execution.html?inst=${encodeURIComponent(i.id)}`,
+          cls: 'chip-green',
+          dot: '#22C55E'
+        }));
+      } else if (selectedStop === 'flagged') {
+        title = `Flagged · ${m.flagged.length}`;
+        sub = `Out-of-range readings in ${timeScope === 'shift' ? "this shift's" : "today's"} tests.`;
+        chips = m.flagged.map(f => ({
+          label: f.unit.name,
+          fact: `${f.paramName} ${f.value}${f.unitStr ? ' ' + f.unitStr : ''}`,
+          href: `execution.html?inst=${encodeURIComponent(f.inst.id)}${f.testId && f.execId ? `&test=${encodeURIComponent(f.testId)}&exec=${encodeURIComponent(f.execId)}` : ''}`,
+          cls: 'chip-red',
+          dot: '#F43F5E'
+        }));
+      } else if (selectedStop === 'rejected') {
+        title = `Sent back to fix · ${m.rejected.length}`;
+        sub = `Rejected ${term(m.prof, m.rejected.length)} returned for correction.`;
+        chips = m.rejected.map(r => ({
+          label: getQUnit(s, r.inst.unitId).name,
+          fact: r.inst.reviewerNote ? r.inst.reviewerNote.slice(0, 56) + (r.inst.reviewerNote.length > 56 ? '…' : '') : 'needs re-check',
+          href: `execution.html?inst=${encodeURIComponent(r.inst.id)}`,
+          cls: 'chip-amber',
+          dot: '#F59E0B'
+        }));
+      }
+
+      document.getElementById('jm-details').innerHTML = `
+        <div class="jm-det-head">
+          <span class="jm-det-title tabular-nums">${title}</span>
+          <span class="jm-det-sub">${sub}</span>
+        </div>
+        ${chips.length ? `
+          <div class="jm-chips">
+            ${chips.map(c => `
+              <a href="${c.href}" class="jm-chip ${c.cls}">
+                <span class="c-dot" style="background:${c.dot};"></span>
+                <span>${c.label}</span>
+                <span class="c-fact">&middot; ${c.fact}</span>
+              </a>
+            `).join('')}
+          </div>
+        ` : `<div style="font-size:13px; color:var(--text-muted); padding:4px 0;">Nothing in this stage right now.</div>`}
+      `;
+    }
+
+    function renderBottomRow(m) {
+      document.getElementById('att-count').textContent = m.attention.length;
+      document.getElementById('att-list').innerHTML = m.attention.length
+        ? m.attention.map(a => `
+            <a href="${a.href}" class="att-row">
+              <div style="display:flex; gap:10px; align-items:flex-start; min-width:0;">
+                <span style="width:8px; height:8px; border-radius:50%; background:${a.dotColor}; margin-top:5px; flex-shrink:0;"></span>
+                <div style="min-width:0;">
+                  <div class="att-main">${a.title}</div>
+                  <div class="att-sub">${a.sub}</div>
+                </div>
+              </div>
+              <span class="att-right tabular-nums" style="color:${a.rightColor};">${a.right}</span>
+            </a>
+          `).join('')
+        : `<div class="att-empty">Nothing needs your attention right now.</div>`;
+
+      const titleEl = document.getElementById('km-title');
+      const cpkEl = document.getElementById('km-cpk');
+      const bodyEl = document.getElementById('km-body');
+
+      if (!m.kmParam) {
+        titleEl.textContent = 'Key measure';
+        cpkEl.textContent = '—';
+        cpkEl.className = 'cpk-pill';
+        bodyEl.innerHTML = `<div class="att-empty" style="padding:20px 0;">No key measure configured for this industry.</div>`;
+        return;
+      }
+
+      const p = m.kmParam;
+      const unit = p.unit || (m.kmCfg && m.kmCfg.unit) || '';
+      titleEl.textContent = `Key measure · ${p.name}${unit ? ' (' + unit + ')' : ''}`;
+
+      if (m.kmReadings.length < 2) {
+        cpkEl.textContent = 'Not enough readings yet';
+        cpkEl.className = 'cpk-pill';
+      } else if (m.cpk === null) {
+        cpkEl.textContent = 'Cpk —';
+        cpkEl.className = 'cpk-pill';
+      } else {
+        cpkEl.textContent = `Cpk ${m.cpk.toFixed(2)}`;
+        cpkEl.className = `cpk-pill ${m.cpk >= 1.33 ? 'good' : (m.cpk >= 1.0 ? 'warn' : 'bad')}`;
+      }
+
+      const chartHtml = m.kmReadings.length >= 2
+        ? renderSpcSvg(m.kmReadings.slice(-12), p.lsl, p.target ?? ((p.lsl + p.usl) / 2), p.usl, unit)
+        : `<div class="att-empty" style="padding:26px 0;">${m.kmReadings.length === 1 ? `1 reading logged (${m.kmReadings[0].val}${unit ? ' ' + unit : ''}). Need at least 2 readings to plot trend and Cpk.` : 'Not enough readings yet'}</div>`;
+
+      bodyEl.innerHTML = `
+        ${chartHtml}
+        <div class="km-limits tabular-nums">
+          <span>Min ${p.lsl}${unit ? ' ' + unit : ''}</span>
+          <span>Target ${p.target ?? '—'}${unit && p.target != null ? ' ' + unit : ''}</span>
+          <span>Max ${p.usl}${unit ? ' ' + unit : ''}</span>
+          <span>${m.kmReadings.length} ${m.kmReadings.length === 1 ? 'reading' : 'readings'}</span>
+        </div>
+      `;
+    }
+
+    function setTimeScope(sc) {
+      timeScope = sc;
+      closePopover();
+      renderQOverview();
+    }
+
+    function selectStop(id) {
+      selectedStop = id;
+      closePopover();
+      if (!lastModel) return;
+      renderMap(lastModel);
+      renderDetails(lastModel);
+    }
+
+    function renderQOverview() {
+      lastModel = computeModel();
+      renderTopCard(lastModel);
+      renderMap(lastModel);
+      renderDetails(lastModel);
+      renderBottomRow(lastModel);
+    }
+
+    function refreshQOv() {
+      document.getElementById('ref-time').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      closePopover();
+      renderQOverview();
+      showToast('Data refreshed');
+    }
+
+    // Popover close listeners (outside tap, Esc, scroll/resize)
+    const popEl = document.getElementById('jm-popover');
+    popEl.addEventListener('mouseenter', () => clearTimeout(popCloseTimer));
+    popEl.addEventListener('mouseleave', scheduleClosePopover);
+    popEl.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', closePopover);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopover(); });
+    window.addEventListener('resize', closePopover);
+    window.addEventListener('scroll', closePopover, { passive: true });
+
+    // Re-render SVG map immediately when switching light/dark theme (no refresh needed)
+    function redrawOnThemeChange() {
+      requestAnimationFrame(() => {
+        if (!lastModel) return;
+        renderMap(lastModel);
+        renderBottomRow(lastModel);
+        if (popOpenFor) {
+          const anchor = document.querySelector(`[data-jm-target="${popOpenFor}"]`);
+          if (anchor) openPopover(popOpenFor, anchor);
+        }
+      });
+    }
+    const origSync = window.__syncQubeThemeUI;
+    window.__syncQubeThemeUI = function (mode) {
+      if (typeof origSync === 'function') origSync(mode);
+      redrawOnThemeChange();
+    };
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(muts => {
+        if (muts.some(m => m.attributeName === 'data-theme')) redrawOnThemeChange();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+
+    renderQOverview();
+  </script>
+</body>
+</html>

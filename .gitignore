@@ -1,0 +1,22 @@
+# Backups
+_backup_*/
+
+# Screenshots
+_light_mode_screenshots/
+UI-UX-Audit-Screenshots/
+
+# Archives & local test scripts
+*.zip
+verify_*.js
+
+# Epic documentation (keep README.md)
+*.md
+!README.md
+Organisation Module/
+Overview Pages/
+Quality Module/
+
+# OS junk
+desktop.ini
+Thumbs.db
+.DS_Store

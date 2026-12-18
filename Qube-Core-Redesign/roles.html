@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Roles &amp; Permissions — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .perm-group { border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 8px; overflow: hidden; }
+    .perm-head { padding: 9px 13px; background: var(--bg-subtle); display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .perm-body { padding: 8px 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-top: 1px solid var(--border); }
+    .perm-group.collapsed .perm-body { display: none; }
+    .perm-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+    .perm-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .perm-item input { accent-color: var(--primary); width: 14px; height: 14px; }
+    .txt-btn { background: none; border: none; padding: 0; font-size: 12px; font-weight: 500; color: var(--text-secondary); cursor: pointer; }
+    .txt-btn:hover { color: var(--text-primary); text-decoration: underline; }
+    .role-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: auto; }
+    .cmp-diff { background: #FFFBEB; }
+    .cmp-yes { color: #059669; font-weight: 800; font-size: 14px; }
+    .cmp-no { color: #CBD5E1; font-weight: 600; }
+    @media (max-width: 680px) { .perm-body { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Roles &amp; Permissions</h1>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-lg" type="button" onclick="openCompareModal()">Compare Roles (2&ndash;3)</button>
+            <button class="btn btn-primary btn-lg" type="button" onclick="openRoleModal(null)">+ Add Role</button>
+          </div>
+        </div>
+
+        <div class="toolbar-strip">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="role-search" placeholder="Search roles..." oninput="rPage=1; renderRoles()" />
+            </div>
+            <select class="filter-select" id="role-type-filter" onchange="rPage=1; renderRoles()">
+              <option value="all">All types</option>
+              <option value="protected">System Protected</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button id="r-v-cards" class="active" type="button" onclick="setRView('cards')">Cards</button>
+            <button id="r-v-table" type="button" onclick="setRView('table')">Table</button>
+          </div>
+        </div>
+
+        <!-- Visual Role Cards (Paginated) -->
+        <div class="vcard-grid-3" id="roles-cards"></div>
+        <div class="card" id="roles-cards-pager-wrap" style="margin-top:12px;"><div class="table-footer" id="roles-cards-pager" style="border-top:none;"></div></div>
+
+        <!-- Compact Table View -->
+        <div class="card" id="roles-table-card" style="display:none;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="sortable" onclick="sortR('name')">Role &#8597;</th>
+                  <th>Type</th>
+                  <th>Permissions</th>
+                  <th>Users</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="roles-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="role-pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Compare 2–3 Roles Side-by-Side Modal (Scale-Safe Comparison!) -->
+  <div class="overlay" id="compare-overlay" onclick="if(event.target===this) closeOverlay('compare-overlay')">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <h2 class="modal-title">Compare Roles Side-by-Side</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('compare-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="cmp-body"></div>
+      <div class="modal-footer">
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="closeOverlay('compare-overlay')">Done</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Role Modal -->
+  <div class="overlay" id="role-modal-overlay" onclick="if(event.target===this) closeOverlay('role-modal-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 class="modal-title" id="rm-title">Add Role</h2>
+          <span id="rm-badge"></span>
+        </div>
+        <button class="icon-btn" type="button" onclick="closeOverlay('role-modal-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="rm-body"></div>
+      <div class="modal-footer" id="rm-footer"></div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('roles', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'Roles & Permissions' }]);
+
+    const TOTAL_PERMS = PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
+    let rPage = 1, rSize = 9, rView = 'cards', rSort = { key: 'name', dir: 1 };
+    let editingRole = null, draftPerms = new Set(), collapsed = new Set(), permQ = '', draftName = '';
+    let cmpRoles = getState().roles.slice(0, 3).map(r => r.id), cmpDiffOnly = false;
+
+    function sortR(k) { if (rSort.key === k) rSort.dir *= -1; else { rSort.key = k; rSort.dir = 1; } renderRoles(); }
+    function setRView(v) {
+      rView = v; rPage = 1;
+      document.getElementById('r-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('r-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('roles-cards').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('roles-cards-pager-wrap').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('roles-table-card').style.display = v === 'table' ? '' : 'none';
+      function openCompareModal() { renderCompareModal(); openOverlay('compare-overlay'); }
+    function setCmpRole(idx, id) { cmpRoles[idx] = id; renderCompareModal(); }
+    function renderCompareModal() {
+      const s = getState();
+      const activeRoles = cmpRoles.map(id => s.roles.find(r => r.id === id)).filter(Boolean);
+      const roleOpts = (selId, allowNone) => (allowNone ? `<option value="">— None (2-role compare) —</option>` : '') +
+        s.roles.map(r => `<option value="${r.id}" ${selId === r.id ? 'selected' : ''}>${r.name} (${r.permissions.length})</option>`).join('');
+
+      let rowsHtml = '';
+      PERMISSION_GROUPS.forEach(g => {
+        const items = g.items.filter(it => {
+          if (!cmpDiffOnly) return true;
+          const flags = activeRoles.map(r => r.permissions.includes(it.id));
+          return new Set(flags).size > 1;
+        });
+        if (!items.length) return;
+        rowsHtml += `<tr><td colspan="${activeRoles.length + 1}" style="background:var(--bg-subtle); font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">${g.group}</td></tr>`;
+        items.forEach(it => {
+          const flags = activeRoles.map(r => r.permissions.includes(it.id));
+          const differs = new Set(flags).size > 1;
+          rowsHtml += `
+            <tr class="${differs ? 'cmp-diff' : ''}">
+              <td class="matrix-sticky ${differs ? 'cmp-diff' : ''}" style="font-weight:600;">${it.label}</td>
+              ${flags.map(has => `<td style="text-align:center;">${has ? `<span class="cmp-yes">&#10003;</span>` : `<span class="cmp-no">&mdash;</span>`}</td>`).join('')}
+            </tr>
+          `;
+        });
+      });
+
+      document.getElementById('cmp-body').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <select class="filter-select" onchange="setCmpRole(0, this.value)">${roleOpts(cmpRoles[0], false)}</select>
+            <select class="filter-select" onchange="setCmpRole(1, this.value)">${roleOpts(cmpRoles[1], false)}</select>
+            <select class="filter-select" onchange="setCmpRole(2, this.value)">${roleOpts(cmpRoles[2], true)}</select>
+          </div>
+          <div class="segmented">
+            <button type="button" class="${!cmpDiffOnly ? 'active' : ''}" onclick="cmpDiffOnly=false; renderCompareModal()">All (${TOTAL_PERMS})</button>
+            <button type="button" class="${cmpDiffOnly ? 'active' : ''}" onclick="cmpDiffOnly=true; renderCompareModal()">Differences Only</button>
+          </div>
+        </div>
+        <div class="matrix-wrap">
+          <table class="matrix-tbl">
+            <thead>
+              <tr>
+                <th class="matrix-sticky" style="min-width:220px;">Permission</th>
+                ${activeRoles.map(r => `<th style="text-align:center; min-width:130px;"><strong>${r.name}</strong><div class="cell-sub" style="font-weight:500;">${r.permissions.length}/${TOTAL_PERMS} granted</div></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || `<tr><td colspan="${activeRoles.length + 1}" style="text-align:center; padding:24px; color:var(--text-muted);">Selected roles have identical permissions</td></tr>`}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    renderRoles();
+    if (new URLSearchParams(window.location.search).get('action') === 'compare') openCompareModal();
+    }
+
+    function renderRoles() {
+      const s = getState();
+      const q = (document.getElementById('role-search').value || '').toLowerCase();
+      const tf = document.getElementById('role-type-filter').value;
+      let list = s.roles.filter(r => {
+        if (tf === 'protected' && !r.protected) return false;
+        if (tf === 'custom' && r.protected) return false;
+        if (q && !r.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => a.name.localeCompare(b.name) * rSort.dir);
+      const pg = paginate(list, rPage, rSize); rPage = pg.page;
+
+      if (rView === 'cards') {
+        document.getElementById('roles-cards').innerHTML = pg.items.map(r => {
+          const uCnt = s.users.filter(u => u.role === r.name).length;
+          const pct = Math.round((r.permissions.length / TOTAL_PERMS) * 100);
+          const groupsCovered = PERMISSION_GROUPS.filter(g => g.items.some(i => r.permissions.includes(i.id))).map(g => g.group.split(' ')[0]);
+          return `
+            <div class="vcard ${r.protected ? 'vcard-blue' : 'vcard-green'} clickable" onclick="openRoleModal('${r.id}')">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                  <span class="ico-tile ${r.protected ? 'ico-navy' : 'ico-green'}">${ICONS.roles}</span>
+                  <div style="min-width:0;">
+                    <strong style="font-size:14.5px; display:block;">${r.name}</strong>
+                    <div style="margin-top:3px;">${r.protected ? '<span class="tag">System Protected</span>' : '<span class="tag tag-suborg">Custom Role</span>'}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                  <span style="color:var(--text-secondary); font-weight:600;">Access Scope</span>
+                  <span class="tabular-nums"><strong>${r.permissions.length}</strong>/${TOTAL_PERMS} permissions</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill ${r.protected ? 'meter-fill-navy' : ''}" style="width:${pct}%;"></div></div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:8px;">
+                  ${groupsCovered.map(g => `<span class="tag">${g}</span>`).join('')}
+                </div>
+              </div>
+
+              <div class="role-foot">
+                <span class="cell-sub tabular-nums"><strong>${uCnt}</strong> assigned ${uCnt === 1 ? 'user' : 'users'}</span>
+                <button class="btn btn-secondary btn-xs" type="button">${r.protected ? 'Inspect' : 'Configure'} &rarr;</button>
+              </div>
+            </div>
+          `;
+        }).join('') || `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No matching roles</div>`;
+        document.getElementById('roles-cards-pager').innerHTML = renderPagerHtml(pg, rSize, 'goRPage', 'setRSize');
+      } else {
+        document.getElementById('roles-tbody').innerHTML = pg.items.map(r => {
+          const uCnt = s.users.filter(u => u.role === r.name).length;
+          return `
+            <tr class="clickable-row" onclick="openRoleModal('${r.id}')">
+              <td class="cell-primary">${r.name}</td>
+              <td>${r.protected ? '<span class="tag">System Protected</span>' : '<span class="tag tag-suborg">Custom</span>'}</td>
+              <td class="tabular-nums"><strong>${r.permissions.length}</strong>/${TOTAL_PERMS}</td>
+              <td class="tabular-nums">${uCnt}</td>
+              <td style="text-align:right;"><button class="btn btn-secondary btn-xs" type="button">${r.protected ? 'View' : 'Edit'}</button></td>
+            </tr>
+          `;
+        }).join('');
+        document.getElementById('role-pager').innerHTML = renderPagerHtml(pg, rSize, 'goRPage', 'setRSize');
+      }
+    }
+    function goRPage(n) { rPage = n; renderRoles(); }
+    function setRSize(n) { rSize = n; rPage = 1; renderRoles(); }
+
+    function openRoleModal(id) {
+      const s = getState();
+      editingRole = id ? s.roles.find(r => r.id === id) : null;
+      draftName = editingRole ? editingRole.name : '';
+      draftPerms = new Set(editingRole ? editingRole.permissions : ['org.view']);
+      collapsed = new Set(); permQ = '';
+      renderRoleModal(); openOverlay('role-modal-overlay');
+    }
+
+    function renderRoleModal() {
+      const ro = editingRole && editingRole.protected;
+      document.getElementById('rm-title').textContent = editingRole ? editingRole.name : 'Add Role';
+      document.getElementById('rm-badge').innerHTML = ro ? '<span class="tag">Read-only</span>' : `<span class="tag tabular-nums">${draftPerms.size} selected</span>`;
+      const q = permQ.toLowerCase();
+
+      document.getElementById('rm-body').innerHTML = `
+        ${!ro ? `<div class="form-group"><label class="form-label">Role Name<span class="req">*</span></label><input class="form-input" value="${draftName}" placeholder="e.g. Line Lead" oninput="draftName=this.value" /></div>` : ''}
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+          <div class="search-box" style="max-width:240px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" value="${permQ}" placeholder="Filter permissions..." oninput="permQ=this.value; renderRoleModal()" />
+          </div>
+          <div style="display:flex; gap:12px;">
+            <button class="txt-btn" type="button" onclick="collapsed=new Set(); renderRoleModal()">Expand all</button>
+            <button class="txt-btn" type="button" onclick="collapsed=new Set(PERMISSION_GROUPS.map((_,i)=>i)); renderRoleModal()">Collapse all</button>
+            ${!ro ? `<button class="txt-btn" type="button" onclick="toggleAllP()">Select all</button>` : ''}
+          </div>
+        </div>
+        ${PERMISSION_GROUPS.map((g, idx) => {
+          const items = g.items.filter(i => !q || i.label.toLowerCase().includes(q) || g.group.toLowerCase().includes(q));
+          if (!items.length) return '';
+          const cnt = g.items.filter(i => draftPerms.has(i.id)).length;
+          const col = collapsed.has(idx);
+          return `<div class="perm-group ${col?'collapsed':''}">
+            <div class="perm-head" onclick="toggleG(${idx})"><strong style="font-size:12.5px;">${col?'&#9656;':'&#9662;'} &nbsp;${g.group}</strong><span class="tag tabular-nums">${cnt}/${g.items.length}</span></div>
+            <div class="perm-body">${items.map(i => `<label class="perm-item"><input type="checkbox" ${draftPerms.has(i.id)?'checked':''} ${ro?'disabled':''} onchange="toggleP('${i.id}')" /><span>${i.label}</span></label>`).join('')}</div>
+          </div>`;
+        }).join('')}
+      `;
+
+      document.getElementById('rm-footer').innerHTML = ro
+        ? `<div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="closeOverlay('role-modal-overlay')">Done</button></div>`
+        : `<button class="btn btn-secondary" type="button" onclick="closeOverlay('role-modal-overlay')">Cancel</button>
+           <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="saveR()">${editingRole ? 'Save' : 'Create Role'}</button></div>`;
+    }
+    function toggleG(i) { if (collapsed.has(i)) collapsed.delete(i); else collapsed.add(i); renderRoleModal(); }
+    function toggleP(id) { if (draftPerms.has(id)) draftPerms.delete(id); else draftPerms.add(id); renderRoleModal(); }
+    function toggleAllP() { const all = PERMISSION_GROUPS.flatMap(g => g.items.map(i => i.id)); draftPerms = draftPerms.size === all.length ? new Set() : new Set(all); renderRoleModal(); }
+    function saveR() {
+      if (!draftName.trim()) { showToast('Enter role name'); return; }
+      const s = getState();
+      if (editingRole) { const r = s.roles.find(x => x.id === editingRole.id); r.name = draftName.trim(); r.permissions = Array.from(draftPerms); }
+      else s.roles.push({ id: 'role-' + Date.now(), name: draftName.trim(), protected: false, permissions: Array.from(draftPerms) });
+      saveState(s); closeOverlay('role-modal-overlay'); showToast('Role saved'); renderRoles();
+    }
+
+    function openCompareModal() { renderCompareModal(); openOverlay('compare-overlay'); }
+    function setCmpRole(idx, id) { cmpRoles[idx] = id; renderCompareModal(); }
+    function renderCompareModal() {
+      const s = getState();
+      const activeRoles = cmpRoles.map(id => s.roles.find(r => r.id === id)).filter(Boolean);
+      const roleOpts = (selId, allowNone) => (allowNone ? `<option value="">— None (2-role compare) —</option>` : '') +
+        s.roles.map(r => `<option value="${r.id}" ${selId === r.id ? 'selected' : ''}>${r.name} (${r.permissions.length})</option>`).join('');
+
+      let rowsHtml = '';
+      PERMISSION_GROUPS.forEach(g => {
+        const items = g.items.filter(it => {
+          if (!cmpDiffOnly) return true;
+          const flags = activeRoles.map(r => r.permissions.includes(it.id));
+          return new Set(flags).size > 1;
+        });
+        if (!items.length) return;
+        rowsHtml += `<tr><td colspan="${activeRoles.length + 1}" style="background:var(--bg-subtle); font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">${g.group}</td></tr>`;
+        items.forEach(it => {
+          const flags = activeRoles.map(r => r.permissions.includes(it.id));
+          const differs = new Set(flags).size > 1;
+          rowsHtml += `
+            <tr class="${differs ? 'cmp-diff' : ''}">
+              <td class="matrix-sticky ${differs ? 'cmp-diff' : ''}" style="font-weight:600;">${it.label}</td>
+              ${flags.map(has => `<td style="text-align:center;">${has ? `<span class="cmp-yes">&#10003;</span>` : `<span class="cmp-no">&mdash;</span>`}</td>`).join('')}
+            </tr>
+          `;
+        });
+      });
+
+      document.getElementById('cmp-body').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <select class="filter-select" onchange="setCmpRole(0, this.value)">${roleOpts(cmpRoles[0], false)}</select>
+            <select class="filter-select" onchange="setCmpRole(1, this.value)">${roleOpts(cmpRoles[1], false)}</select>
+            <select class="filter-select" onchange="setCmpRole(2, this.value)">${roleOpts(cmpRoles[2], true)}</select>
+          </div>
+          <div class="segmented">
+            <button type="button" class="${!cmpDiffOnly ? 'active' : ''}" onclick="cmpDiffOnly=false; renderCompareModal()">All (${TOTAL_PERMS})</button>
+            <button type="button" class="${cmpDiffOnly ? 'active' : ''}" onclick="cmpDiffOnly=true; renderCompareModal()">Differences Only</button>
+          </div>
+        </div>
+        <div class="matrix-wrap">
+          <table class="matrix-tbl">
+            <thead>
+              <tr>
+                <th class="matrix-sticky" style="min-width:220px;">Permission</th>
+                ${activeRoles.map(r => `<th style="text-align:center; min-width:130px;"><strong>${r.name}</strong><div class="cell-sub" style="font-weight:500;">${r.permissions.length}/${TOTAL_PERMS} granted</div></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || `<tr><td colspan="${activeRoles.length + 1}" style="text-align:center; padding:24px; color:var(--text-muted);">Selected roles have identical permissions</td></tr>`}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    renderRoles();
+    if (new URLSearchParams(window.location.search).get('action') === 'compare') openCompareModal();
+  </script>
+</body>
+</html>

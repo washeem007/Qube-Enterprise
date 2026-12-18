@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Parameter Management — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .cat-group-row td {
+      background: #F1F5F9 !important; font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #334155; padding: 7px 15px !important;
+    }
+    .spec-band {
+      padding: 9px 11px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border);
+    }
+    .spec-scale {
+      position: relative; height: 6px; border-radius: 99px; background: #E2E8F0; margin: 7px 0 4px;
+    }
+    .spec-scale-safe {
+      position: absolute; top: 0; bottom: 0; left: 16%; right: 16%; background: #A7F3D0; border-radius: 99px;
+    }
+    .spec-scale-tgt {
+      position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2.5px; border-radius: 2px; background: #059669;
+    }
+    .spec-bounds { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .pm-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 10px; border-top: 1px solid var(--border); margin-top: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Parameter Management</h1>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-lg" type="button" onclick="openParamModal(null)">+ Add Parameter</button>
+          </div>
+        </div>
+
+        <div class="toolbar-strip">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="pm-search" placeholder="Search parameters..." oninput="pmPage=1; renderParams()" />
+            </div>
+            <select class="filter-select" id="pm-cat" onchange="pmPage=1; renderParams()">
+              <option value="all">All categories</option>
+              <option>Thermal</option>
+              <option>Chemical</option>
+              <option>Mechanical</option>
+              <option>Visual</option>
+              <option>Traceability</option>
+            </select>
+            <select class="filter-select" id="pm-type" onchange="pmPage=1; renderParams()">
+              <option value="all">All data types</option>
+              <option>Numeric</option>
+              <option>Yes/No</option>
+              <option>Text</option>
+              <option>Image / File</option>
+            </select>
+            <select class="filter-select" id="pm-status" onchange="pmPage=1; renderParams()">
+              <option value="all">All statuses</option>
+              <option>Active</option>
+              <option>Draft</option>
+            </select>
+          </div>
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button id="pm-v-table" class="active" type="button" onclick="setPMView('table')">Grouped Table</button>
+            <button id="pm-v-cards" type="button" onclick="setPMView('cards')">Cards</button>
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar (Shown when items are checked) -->
+        <div id="pm-bulk-bar" style="display:none;"></div>
+
+        <!-- Default: Category-Grouped Dense Table (Scales cleanly to 500+ parameters) -->
+        <div class="card" id="pm-table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" id="pm-check-all" onchange="toggleAllVisiblePM(this.checked)" aria-label="Select all visible" /></th>
+                  <th class="sortable" onclick="sortPM('name')">Parameter &#8597;</th>
+                  <th>Data Type</th>
+                  <th>Default Limits</th>
+                  <th class="sortable" onclick="sortPM('status')">Status &#8597;</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="params-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="pm-pager"></div>
+        </div>
+
+        <!-- Optional Visual Cards View -->
+        <div class="vcard-grid-3" id="params-cards" style="display:none;"></div>
+        <div class="card" id="pm-cards-pager-wrap" style="margin-top:12px; display:none;"><div class="table-footer" id="pm-cards-pager" style="border-top:none;"></div></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Parameter Modal (Duplicate Detection + Honest Snapshot Notice + Why Can't I Activate?) -->
+  <div class="overlay" id="param-modal-overlay" onclick="if(event.target===this) closeOverlay('param-modal-overlay')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pm-m-title">Add Parameter</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('param-modal-overlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Name<span class="req">*</span></label>
+          <input class="form-input" id="pm-name" placeholder="e.g. Storage Temperature, Seal Check" oninput="checkDupAndReady()" />
+          <div id="pm-dup-warn" style="margin-top:8px;"></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Category<span class="req">*</span></label>
+            <select class="form-select" id="pm-m-cat" onchange="syncCat()">
+              <option>Thermal</option>
+              <option>Chemical</option>
+              <option>Mechanical</option>
+              <option>Visual</option>
+              <option>Traceability</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data Type<span class="req">*</span></label>
+            <select class="form-select" id="pm-m-dt" onchange="toggleNum()">
+              <option>Numeric</option>
+              <option>Yes/No</option>
+              <option>Text</option>
+              <option>Image / File</option>
+            </select>
+          </div>
+        </div>
+        <div id="pm-num-box"
+          style="padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-subtle); margin-bottom:10px;">
+          <div class="form-row-2">
+            <div class="form-group"><label class="form-label">Unit<span class="req">*</span></label><input class="form-input" id="pm-unit" placeholder="°C" oninput="checkDupAndReady()" /></div>
+            <div class="form-group"><label class="form-label">Target</label><input class="form-input" type="number" step="any" id="pm-tgt" oninput="checkDupAndReady()" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label class="form-label">Lower<span class="req">*</span></label><input class="form-input" type="number" step="any" id="pm-low" oninput="checkDupAndReady()" /></div>
+            <div class="form-group"><label class="form-label">Upper<span class="req">*</span></label><input class="form-input" type="number" step="any" id="pm-up" oninput="checkDupAndReady()" /></div>
+          </div>
+        </div>
+
+        <!-- Honest Snapshot Notice (Per Test Management Epic!) -->
+        <div id="pm-snapshot-note" class="info-note" style="display:none;">
+          Existing Quality tests and product variants keep their current snapshot values. Only tests and product assignments created from now on will use these new defaults.
+        </div>
+      </div>
+      <div class="modal-footer" id="pm-m-footer"></div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('parameters', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'Parameter Management' }]);
+
+    const CAT_META = {
+      Thermal: { ico: ICONS.thermometer, cls: 'ico-crimson' },
+      Chemical: { ico: ICONS.flask, cls: 'ico-purple' },
+      Mechanical: { ico: ICONS.wrench, cls: 'ico-navy' },
+      Visual: { ico: ICONS.eye, cls: 'ico-green' },
+      Traceability: { ico: ICONS.barcode, cls: 'ico-amber' }
+    };
+
+    let pmPage = 1, pmSize = 25, pmView = 'table', pmSort = { key: 'name', dir: 1 }, editId = null;
+    const pmSelected = new Set();
+
+    function sortPM(k) { if (pmSort.key === k) pmSort.dir *= -1; else { pmSort.key = k; pmSort.dir = 1; } renderParams(); }
+    function setPMView(v) {
+      pmView = v; pmPage = 1; pmSize = v === 'cards' ? 9 : 25;
+      document.getElementById('pm-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('pm-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('pm-table-card').style.display = v === 'table' ? '' : 'none';
+      document.getElementById('params-cards').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('pm-cards-pager-wrap').style.display = v === 'cards' ? '' : 'none';
+      renderParams();
+    }
+
+    function getFilteredParams() {
+      const s = getState();
+      const q = (document.getElementById('pm-search').value || '').toLowerCase();
+      const cat = document.getElementById('pm-cat').value;
+      const dt = document.getElementById('pm-type').value;
+      const st = document.getElementById('pm-status').value;
+
+      let list = s.parameters.filter(p => {
+        if (cat !== 'all' && p.category !== cat) return false;
+        if (dt !== 'all' && p.dataType !== dt) return false;
+        if (st !== 'all' && p.status !== st) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => {
+        if (pmView === 'table') {
+          const cg = a.category.localeCompare(b.category);
+          if (cg !== 0) return cg;
+        }
+        return String(a[pmSort.key] || '').localeCompare(String(b[pmSort.key] || '')) * pmSort.dir;
+      });
+      return list;
+    }
+
+    function renderBulkBar() {
+      const el = document.getElementById('pm-bulk-bar');
+      if (!pmSelected.size) { el.style.display = 'none'; return; }
+      const s = getState();
+      const selItems = s.parameters.filter(p => pmSelected.has(p.id));
+      const draftCnt = selItems.filter(p => p.status === 'Draft').length;
+      el.style.display = 'flex';
+      el.className = 'bulk-bar';
+      el.innerHTML = `
+        <span class="tabular-nums"><strong>${pmSelected.size}</strong> parameter${pmSelected.size===1?'':'s'} selected</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          ${draftCnt
+            ? `<button class="btn btn-primary btn-sm" style="background:#10B981;" type="button" onclick="bulkActivatePM()">&#10003; Activate ${draftCnt} Draft${draftCnt===1?'':'s'}</button>`
+            : `<button class="btn btn-secondary btn-sm" type="button" disabled style="opacity:0.55;">Activate</button><span style="font-size:12px; color:#CBD5E1;">Only Draft items can be activated</span>`}
+          <button class="btn btn-secondary btn-sm" type="button" onclick="pmSelected.clear(); renderParams()">Clear</button>
+        </div>
+      `;
+    }
+
+    function togglePMCheck(id) {
+      if (pmSelected.has(id)) pmSelected.delete(id); else pmSelected.add(id);
+      renderBulkBar();
+    }
+    function toggleAllVisiblePM(checked) {
+      const pg = paginate(getFilteredParams(), pmPage, pmSize);
+      pg.items.forEach(p => { if (checked) pmSelected.add(p.id); else pmSelected.delete(p.id); });
+      renderParams();
+    }
+    function bulkActivatePM() {
+      const s = getState(); let cnt = 0;
+      s.parameters.forEach(p => { if (pmSelected.has(p.id) && p.status === 'Draft') { p.status = 'Active'; cnt++; } });
+      saveState(s); pmSelected.clear(); showToast(`Activated ${cnt} parameter${cnt===1?'':'s'}`); renderParams();
+    }
+
+    function renderParams() {
+      const list = getFilteredParams();
+      const pg = paginate(list, pmPage, pmSize); pmPage = pg.page;
+      renderBulkBar();
+
+      if (pmView === 'table') {
+        const allChecked = pg.items.length > 0 && pg.items.every(p => pmSelected.has(p.id));
+        document.getElementById('pm-check-all').checked = allChecked;
+
+        let html = '', lastCat = '';
+        pg.items.forEach(p => {
+          if (p.category !== lastCat) {
+            lastCat = p.category;
+            const catCount = list.filter(x => x.category === lastCat).length;
+            const cm = CAT_META[lastCat] || { ico: ICONS.parameters, cls: 'ico-navy' };
+            html += `<tr class="cat-group-row"><td colspan="6"><span style="display:inline-flex; align-items:center; gap:7px;"><span style="width:14px; height:14px; display:inline-flex;">${cm.ico}</span><span>${lastCat}</span><span class="tag tabular-nums">${catCount}</span></span></td></tr>`;
+          }
+          const range = p.dataType === 'Numeric' && p.lower !== null && p.upper !== null
+            ? `<strong class="tabular-nums">${p.lower}&ndash;${p.upper} ${p.unit || ''}</strong>${p.target !== null ? ` <span class="cell-sub">(Tgt ${p.target})</span>` : ''}`
+            : (p.dataType === 'Yes/No' ? `<span class="tag" style="background:var(--status-active-bg); color:var(--status-active-text); border-color:transparent;">Expected: Yes</span> <span class="cell-sub">(No = Flagged)</span>` : '&mdash;');
+          const checked = pmSelected.has(p.id);
+          html += `
+            <tr class="clickable-row" onclick="openParamModal('${p.id}')">
+              <td onclick="event.stopPropagation()"><input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePMCheck('${p.id}')" /></td>
+              <td class="cell-primary">${p.name}</td>
+              <td><span class="tag">${p.dataType}</span></td>
+              <td>${range}</td>
+              <td>${statusPill(p.status)}</td>
+              <td style="text-align:right; white-space:nowrap;" onclick="event.stopPropagation()">
+                <a href="hierarchy.html?whereKind=parameter&whereId=${p.id}&whereLabel=${encodeURIComponent(p.name)}" class="btn btn-ghost btn-xs" title="Highlight units using this parameter">Where used</a>
+                ${p.status === 'Draft' ? `<button class="btn btn-secondary btn-xs" type="button" onclick="activateParam('${p.id}')">Activate</button>` : ''}
+                <button class="btn btn-ghost btn-xs" type="button" onclick="openParamModal('${p.id}')">Edit</button>
+              </td>
+            </tr>
+          `;
+        });
+        document.getElementById('params-tbody').innerHTML = html || `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">No matching parameters</td></tr>`;
+        document.getElementById('pm-pager').innerHTML = renderPagerHtml(pg, pmSize, 'goPMPage', 'setPMSize');
+      } else {
+        document.getElementById('params-cards').innerHTML = pg.items.map(p => {
+          const cm = CAT_META[p.category] || { ico: ICONS.parameters, cls: 'ico-navy' };
+          const hasNum = p.dataType === 'Numeric' && p.lower !== null && p.upper !== null;
+          return `
+            <div class="vcard ${p.status === 'Active' ? 'vcard-green' : 'vcard-amber'} clickable" onclick="openParamModal('${p.id}')">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                <div style="display:flex; align-items:flex-start; gap:10px; min-width:0;">
+                  <span class="ico-tile ${cm.cls}">${cm.ico}</span>
+                  <div style="min-width:0;">
+                    <strong style="font-size:14.5px; display:block;">${p.name}</strong>
+                    <div style="display:flex; gap:5px; margin-top:4px; flex-wrap:wrap;">
+                      <span class="tag">${p.category}</span>
+                      <span class="tag">${p.dataType}</span>
+                    </div>
+                  </div>
+                </div>
+                ${statusPill(p.status)}
+              </div>
+
+              ${hasNum ? `
+                <div class="spec-band">
+                  <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                    <span class="cell-sub">Default Range</span>
+                    <strong class="tabular-nums">${p.target !== null ? 'Target ' + p.target : 'Range'} ${p.unit || ''}</strong>
+                  </div>
+                  <div class="spec-scale"><div class="spec-scale-safe"></div><div class="spec-scale-tgt"></div></div>
+                  <div class="spec-bounds tabular-nums"><span>Min ${p.lower}</span><span>Max ${p.upper} ${p.unit || ''}</span></div>
+                </div>
+              ` : p.dataType === 'Yes/No' ? `
+                <div class="spec-band" style="display:flex; align-items:center; justify-content:space-between;">
+                  <span class="cell-sub">Expected Result</span>
+                  <strong style="font-size:12.5px; color:var(--status-active-text);">Yes <span class="cell-sub" style="font-weight:500;">(No = Flagged)</span></strong>
+                </div>
+              ` : `
+                <div class="spec-band" style="display:flex; align-items:center; justify-content:space-between;">
+                  <span class="cell-sub">Input Format</span>
+                  <strong style="font-size:12.5px;">${p.dataType}</strong>
+                </div>
+              `}
+
+              <div class="pm-foot" onclick="event.stopPropagation()">
+                <a href="hierarchy.html?whereKind=parameter&whereId=${p.id}&whereLabel=${encodeURIComponent(p.name)}" class="btn btn-ghost btn-xs">Where used &rarr;</a>
+                <div style="display:flex; gap:6px;">
+                  ${p.status === 'Draft' ? `<button class="btn btn-primary btn-xs" type="button" onclick="activateParam('${p.id}')">Activate</button>` : ''}
+                  <button class="btn btn-secondary btn-xs" type="button" onclick="openParamModal('${p.id}')">Edit</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') || `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No matching parameters</div>`;
+        document.getElementById('pm-cards-pager').innerHTML = renderPagerHtml(pg, pmSize, 'goPMPage', 'setPMSize');
+      }
+    }
+    function goPMPage(n) { pmPage = n; renderParams(); }
+    function setPMSize(n) { pmSize = n; pmPage = 1; renderParams(); }
+
+    function openParamModal(id) {
+      editId = id; const p = id ? getState().parameters.find(x => x.id === id) : null;
+      document.getElementById('pm-m-title').textContent = p ? p.name : 'Add Parameter';
+      document.getElementById('pm-name').value = p ? p.name : '';
+      document.getElementById('pm-m-cat').value = p ? p.category : 'Thermal';
+      document.getElementById('pm-m-dt').value = p ? p.dataType : 'Numeric';
+      document.getElementById('pm-unit').value = p ? (p.unit || '') : '°C';
+      document.getElementById('pm-low').value = p && p.lower !== null ? p.lower : '';
+      document.getElementById('pm-up').value = p && p.upper !== null ? p.upper : '';
+      document.getElementById('pm-tgt').value = p && p.target !== null ? p.target : '';
+      document.getElementById('pm-snapshot-note').style.display = p ? '' : 'none';
+      toggleNum();
+      openOverlay('param-modal-overlay');
+      setTimeout(() => document.getElementById('pm-name').focus(), 40);
+    }
+
+    function checkDupAndReady() {
+      const s = getState();
+      const name = (document.getElementById('pm-name').value || '').trim();
+      const dt = document.getElementById('pm-m-dt').value;
+      const unit = (document.getElementById('pm-unit').value || '').trim();
+      const low = document.getElementById('pm-low').value;
+      const up = document.getElementById('pm-up').value;
+
+      // Near-duplicate check (matches prefix OR any shared technical word >= 3 chars)
+      const dupBox = document.getElementById('pm-dup-warn');
+      if (name.length >= 3) {
+        const lower = name.toLowerCase();
+        const words = lower.split(/[\s—\-/()]+/).filter(w => w.length >= 3 && !['the','for','and','per','check','test','line'].includes(w));
+        const matches = s.parameters.filter(x => {
+          if (x.id === editId) return false;
+          const xn = x.name.toLowerCase();
+          return xn.includes(lower) || lower.includes(xn) || words.some(w => xn.includes(w));
+        });
+        dupBox.innerHTML = matches.length ? `
+          <div class="impact-box" style="margin-top:0;">
+            <strong>Similar parameter already exists:</strong> ${matches.slice(0, 2).map(m => m.name).join(', ')}${matches.length > 2 ? ` (+${matches.length - 2} more)` : ''}.
+            Use per-variant overrides in Product Management instead of creating duplicate parameters.
+          </div>
+        ` : '';
+      } else dupBox.innerHTML = '';
+
+      // Explicit "Why can't I activate?" checks
+      const missing = [];
+      if (!name) missing.push('parameter name');
+      if (dt === 'Numeric') {
+        if (!unit) missing.push('unit');
+        if (low === '' || up === '') missing.push('lower & upper limits');
+        else if (Number(low) >= Number(up)) missing.push('lower must be less than upper');
+      }
+
+      const existing = editId ? s.parameters.find(x => x.id === editId) : null;
+      const canAct = missing.length === 0;
+      document.getElementById('pm-m-footer').innerHTML = `
+        <button class="btn btn-secondary" type="button" onclick="closeOverlay('param-modal-overlay')">Cancel</button>
+        <div class="modal-footer-right" style="flex-wrap:wrap; justify-content:flex-end;">
+          ${!canAct ? `<span class="why-pill">To activate: add ${missing.join(', ')}</span>` : ''}
+          ${existing
+            ? `<button class="btn btn-primary" type="button" ${!canAct && existing.status === 'Active' ? 'disabled' : ''} onclick="saveParam('${existing.status}')">Save</button>`
+            : `<button class="btn btn-secondary" type="button" onclick="saveParam('Draft')">Save Draft</button>
+               <button class="btn btn-primary" type="button" ${!canAct ? 'disabled' : ''} onclick="saveParam('Active')">Create &amp; Activate</button>`}
+        </div>
+      `;
+    }
+
+    function syncCat() {
+      const c = document.getElementById('pm-m-cat').value;
+      document.getElementById('pm-m-dt').value = (c === 'Thermal' || c === 'Chemical' || c === 'Mechanical') ? 'Numeric' : (c === 'Visual' ? 'Image / File' : 'Text');
+      toggleNum();
+    }
+    function toggleNum() {
+      document.getElementById('pm-num-box').style.display = document.getElementById('pm-m-dt').value === 'Numeric' ? '' : 'none';
+      checkDupAndReady();
+    }
+    function saveParam(st) {
+      const name = document.getElementById('pm-name').value.trim(); if (!name) { showToast('Enter name'); return; }
+      const s = getState(); const dt = document.getElementById('pm-m-dt').value;
+      const d = {
+        name, category: document.getElementById('pm-m-cat').value, dataType: dt,
+        unit: dt === 'Numeric' ? document.getElementById('pm-unit').value.trim() : '—',
+        lower: dt === 'Numeric' && document.getElementById('pm-low').value !== '' ? Number(document.getElementById('pm-low').value) : null,
+        upper: dt === 'Numeric' && document.getElementById('pm-up').value !== '' ? Number(document.getElementById('pm-up').value) : null,
+        target: dt === 'Numeric' && document.getElementById('pm-tgt').value !== '' ? Number(document.getElementById('pm-tgt').value) : null,
+        status: st
+      };
+      if (editId) Object.assign(s.parameters.find(x => x.id === editId), d);
+      else s.parameters.unshift({ id: 'pm-' + Date.now(), ...d });
+      saveState(s); closeOverlay('param-modal-overlay'); showToast('Parameter saved'); renderParams();
+    }
+    function activateParam(id) { const s = getState(); s.parameters.find(x => x.id === id).status = 'Active'; saveState(s); showToast('Activated'); renderParams(); }
+
+    const _pp = new URLSearchParams(window.location.search);
+    if (_pp.get('status')) document.getElementById('pm-status').value = _pp.get('status');
+    renderParams();
+    if (_pp.get('action') === 'add') openParamModal(null);
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>User Management — Qube Enterprise Core</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .usr-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .usr-av {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #EEF2F8;
+      border: 1px solid #DCE4F0;
+      color: #2D436E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .access-summary-box {
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-left: 3.5px solid #2D436E;
+      margin-bottom: 13px;
+    }
+
+    .tree-pick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .tree-pick-row:last-child {
+      border-bottom: none;
+    }
+
+    .tree-pick-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    .tree-pick-row.checked {
+      background: #F8FAFC;
+    }
+
+    .tree-caret {
+      width: 18px;
+      height: 18px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">User Management</h1>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button"
+              onclick="showToast('CSV Bulk Import ready — select .csv file')">Import CSV</button>
+            <button class="btn btn-primary btn-lg" type="button" onclick="openAddUserWizard()">+ Add User</button>
+          </div>
+        </div>
+
+        <div class="toolbar-strip">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="usr-search" placeholder="Search users..." oninput="uPage=1; renderUsers()" />
+            </div>
+            <select class="filter-select" id="usr-role-filter" onchange="uPage=1; renderUsers()">
+              <option value="all">All roles</option>
+            </select>
+            <select class="filter-select" id="usr-status-filter" onchange="uPage=1; renderUsers()">
+              <option value="all">All statuses</option>
+              <option>Active</option>
+              <option>Suspended</option>
+            </select>
+          </div>
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button id="u-v-table" class="active" type="button" onclick="setUView('table')">Table</button>
+            <button id="u-v-cards" type="button" onclick="setUView('cards')">Cards</button>
+          </div>
+        </div>
+
+        <!-- Bulk Role Change Bar -->
+        <div id="usr-bulk-bar" style="display:none;"></div>
+
+        <!-- Default: Dense Scale Table with Bulk Selection -->
+        <div class="card" id="usr-table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" id="u-check-all"
+                      onchange="toggleAllVisibleU(this.checked)" aria-label="Select all visible" /></th>
+                  <th class="sortable" onclick="sortU('name')">User &#8597;</th>
+                  <th>Employee ID</th>
+                  <th class="sortable" onclick="sortU('role')">Role &#8597;</th>
+                  <th>Unit Access</th>
+                  <th class="sortable" onclick="sortU('status')">Status &#8597;</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="usr-pager"></div>
+        </div>
+
+        <!-- Optional Visual Directory Cards -->
+        <div class="vcard-grid-3" id="users-cards" style="display:none;"></div>
+        <div class="card" id="usr-cards-pager-wrap" style="margin-top:12px; display:none;">
+          <div class="table-footer" id="usr-cards-pager" style="border-top:none;"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Manage User Modal (Collapsible Tree Picker + "What can this person do?" Summary) -->
+  <div class="overlay" id="user-manage-overlay" onclick="if(event.target===this) closeOverlay('user-manage-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 class="modal-title" id="um-title">User</h2>
+          <span id="um-status"></span>
+        </div>
+        <button class="icon-btn" type="button" onclick="closeOverlay('user-manage-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="um-body"></div>
+      <div class="modal-footer" id="um-footer"></div>
+    </div>
+  </div>
+
+  <!-- 2-Step Add User Wizard (1 Modal Deep, with Tree Picker!) -->
+  <div class="overlay" id="add-user-overlay" onclick="if(event.target===this) closeOverlay('add-user-overlay')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 class="modal-title">Add User</h2>
+        <button class="icon-btn" type="button" onclick="closeOverlay('add-user-overlay')">&times;</button>
+      </div>
+      <div class="wizard-steps" id="au-steps"></div>
+      <div class="modal-body" id="au-body"></div>
+      <div class="modal-footer" id="au-footer"></div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    initShell('users', [{ label: getActiveOrgName(), href: 'index.html' }, { label: 'User Management' }]);
+
+    let uPage = 1, uSize = 10, uView = 'table', uSort = { key: 'name', dir: 1 };
+    let manageId = null, draftRole = '', draftUnits = [], umSearch = '', umFilter = 'all';
+    let wiz = null;
+    const uSelected = new Set();
+    const treeCollapsed = new Set();
+
+    function initials(n) { return n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
+    function sortU(k) { if (uSort.key === k) uSort.dir *= -1; else { uSort.key = k; uSort.dir = 1; } renderUsers(); }
+
+    function setUView(v) {
+      uView = v; uPage = 1; uSize = v === 'cards' ? 9 : 10;
+      document.getElementById('u-v-table').classList.toggle('active', v === 'table');
+      document.getElementById('u-v-cards').classList.toggle('active', v === 'cards');
+      document.getElementById('usr-table-card').style.display = v === 'table' ? '' : 'none';
+      document.getElementById('users-cards').style.display = v === 'cards' ? '' : 'none';
+      document.getElementById('usr-cards-pager-wrap').style.display = v === 'cards' ? '' : 'none';
+      renderUsers();
+    }
+
+    function populateRoles() {
+      document.getElementById('usr-role-filter').innerHTML = `<option value="all">All roles</option>` + getState().roles.map(r => `<option value="${r.name}">${r.name}</option>`).join('');
+    }
+
+    function getFilteredUsers() {
+      const s = getState();
+      const q = (document.getElementById('usr-search').value || '').toLowerCase();
+      const role = document.getElementById('usr-role-filter').value;
+      const st = document.getElementById('usr-status-filter').value;
+      let list = s.users.filter(u => {
+        if (role !== 'all' && u.role !== role) return false;
+        if (st !== 'all' && u.status !== st) return false;
+        if (q && !u.name.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q) && !u.empId.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => String(a[uSort.key] || '').localeCompare(String(b[uSort.key] || '')) * uSort.dir);
+      return list;
+    }
+
+    function renderBulkUserBar() {
+      const el = document.getElementById('usr-bulk-bar');
+      if (!uSelected.size) { el.style.display = 'none'; return; }
+      const s = getState();
+      el.style.display = 'flex';
+      el.className = 'bulk-bar';
+      el.innerHTML = `
+        <span class="tabular-nums"><strong>${uSelected.size}</strong> user${uSelected.size === 1 ? '' : 's'} selected</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select class="filter-select" id="bulk-role-sel" style="height:29px;">
+            ${s.roles.map(r => `<option value="${r.name}">${r.name}</option>`).join('')}
+          </select>
+          <button class="btn btn-primary btn-sm" style="background:#2563EB;" type="button" onclick="applyBulkRole()">Assign Role</button>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="uSelected.clear(); renderUsers()">Clear</button>
+        </div>
+      `;
+    }
+    function toggleUCheck(id) { if (uSelected.has(id)) uSelected.delete(id); else uSelected.add(id); renderBulkUserBar(); }
+    function toggleAllVisibleU(checked) {
+      const pg = paginate(getFilteredUsers(), uPage, uSize);
+      pg.items.forEach(u => { if (checked) uSelected.add(u.id); else uSelected.delete(u.id); });
+      renderUsers();
+    }
+    function applyBulkRole() {
+      const role = document.getElementById('bulk-role-sel').value;
+      const s = getState(); let cnt = 0;
+      s.users.forEach(u => { if (uSelected.has(u.id)) { u.role = role; cnt++; } });
+      saveState(s); uSelected.clear(); showToast(`Assigned "${role}" to ${cnt} users`); renderUsers();
+    }
+
+    function renderUsers() {
+      const s = getState();
+      const list = getFilteredUsers();
+      const pg = paginate(list, uPage, uSize); uPage = pg.page;
+      renderBulkUserBar();
+
+      if (uView === 'table') {
+        document.getElementById('u-check-all').checked = pg.items.length > 0 && pg.items.every(u => uSelected.has(u.id));
+        document.getElementById('users-tbody').innerHTML = pg.items.map(u => {
+          const uList = (u.units || []).map(uid => getUnitById(s, uid)).filter(Boolean);
+          const tags = uList.slice(0, 2).map(x => `<span class="tag">${x.name}</span>`).join('') + (uList.length > 2 ? ` <span class="tag">+${uList.length - 2}</span>` : '');
+          return `
+            <tr class="clickable-row" onclick="openUserModal('${u.id}')">
+              <td onclick="event.stopPropagation()"><input type="checkbox" ${uSelected.has(u.id) ? 'checked' : ''} onchange="toggleUCheck('${u.id}')" /></td>
+              <td><div class="usr-cell"><div class="usr-av">${initials(u.name)}</div><div><div class="cell-primary">${u.name}</div><div class="cell-sub">${u.email}</div></div></div></td>
+              <td class="mono-id cell-sub" style="font-size:12px;">${u.empId}</td>
+              <td><span class="tag">${u.role}</span></td>
+              <td><div style="display:flex; gap:5px; flex-wrap:wrap;">${tags || '&mdash;'}</div></td>
+              <td>${statusPill(u.status)}</td>
+              <td style="text-align:right; white-space:nowrap;" onclick="event.stopPropagation()">
+                <a href="hierarchy.html?whereKind=user&whereId=${u.id}&whereLabel=${encodeURIComponent(u.name)}" class="btn btn-ghost btn-xs">On Tree</a>
+                <button class="btn btn-secondary btn-xs" type="button" onclick="openUserModal('${u.id}')">Manage</button>
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">No matching users</td></tr>`;
+        document.getElementById('usr-pager').innerHTML = renderPagerHtml(pg, uSize, 'goUPage', 'setUSize');
+      } else {
+        document.getElementById('users-cards').innerHTML = pg.items.map(u => {
+          const uList = (u.units || []).map(uid => getUnitById(s, uid)).filter(Boolean);
+          const tags = uList.slice(0, 2).map(x => `<span class="tag">${x.name}</span>`).join('') + (uList.length > 2 ? ` <span class="tag">+${uList.length - 2} more</span>` : '');
+          return `
+            <div class="vcard ${u.status === 'Active' ? 'vcard-green' : ''} clickable" onclick="openUserModal('${u.id}')">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                <div class="usr-cell" style="min-width:0;">
+                  <div class="usr-av" style="width:36px; height:36px; font-size:12.5px;">${initials(u.name)}</div>
+                  <div style="min-width:0;">
+                    <div class="cell-primary" style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.name}</div>
+                    <div class="cell-sub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.email}</div>
+                  </div>
+                </div>
+                ${statusPill(u.status)}
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:8px; background:var(--bg-subtle); border:1px solid var(--border); font-size:12px;">
+                <span style="font-weight:600; color:var(--text-primary);">${u.role}</span>
+                <span class="mono-id cell-sub" style="font-size:11.5px;">${u.empId}</span>
+              </div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">${tags || '<span class="cell-sub">No unit access</span>'}</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; padding-top:9px; border-top:1px solid var(--border); margin-top:auto;" onclick="event.stopPropagation()">
+                <a href="hierarchy.html?whereKind=user&whereId=${u.id}&whereLabel=${encodeURIComponent(u.name)}" class="btn btn-ghost btn-xs">On Tree &rarr;</a>
+                <button class="btn btn-secondary btn-xs" type="button" onclick="openUserModal('${u.id}')">Manage</button>
+              </div>
+            </div>
+          `;
+        }).join('') || `<div class="card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted);">No matching users</div>`;
+        document.getElementById('usr-cards-pager').innerHTML = renderPagerHtml(pg, uSize, 'goUPage', 'setUSize');
+      }
+    }
+    function goUPage(n) { uPage = n; renderUsers(); }
+    function setUSize(n) { uSize = n; uPage = 1; renderUsers(); }
+
+    /* Collapsible Hierarchy Tree Picker (Scales cleanly to 100+ units!) */
+    function buildTreePickerHtml(s, selectedIds, searchStr, filterMode, toggleFnName, collapseRenderFn) {
+      const q = (searchStr || '').toLowerCase();
+      const rows = [];
+      function walk(pid, depth) {
+        s.units.filter(x => x.parentId === pid).forEach(u => {
+          const kids = getChildUnits(s, u.id);
+          const isCol = !q && treeCollapsed.has(u.id);
+          const match = (!q || u.name.toLowerCase().includes(q)) && (filterMode !== 'selected' || selectedIds.includes(u.id));
+          if (match) rows.push({ u, depth, hasKids: kids.length > 0, isCol });
+          if (!isCol) walk(u.id, depth + 1);
+        });
+      }
+      walk(null, 0);
+      return rows.map(({ u, depth, hasKids, isCol }) => {
+        const checked = selectedIds.includes(u.id);
+        return `
+          <label class="tree-pick-row ${checked ? 'checked' : ''}">
+            <span style="display:flex; align-items:center; gap:6px; padding-left:${depth * 20}px;">
+              ${hasKids
+            ? `<button type="button" class="tree-caret" onclick="event.preventDefault(); event.stopPropagation(); toggleTreeBranch('${u.id}', '${collapseRenderFn}')">${isCol ? '&#9656;' : '&#9662;'}</button>`
+            : `<span style="width:18px; display:inline-block;"></span>`}
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="${toggleFnName}('${u.id}')" style="accent-color:var(--primary); width:15px; height:15px;" />
+              <strong>${u.name}</strong>
+              ${u.location ? `<span class="cell-sub">${u.location}</span>` : ''}
+            </span>
+            ${typeTag(u.type)}
+          </label>
+        `;
+      }).join('') || `<div style="padding:18px; text-align:center;" class="cell-sub">No matching units</div>`;
+    }
+
+    function toggleTreeBranch(uid, renderFnName) {
+      if (treeCollapsed.has(uid)) treeCollapsed.delete(uid); else treeCollapsed.add(uid);
+      if (renderFnName === 'um') renderUserModal(); else renderWiz();
+    }
+
+    function openUserModal(id) {
+      const s = getState(); const u = s.users.find(x => x.id === id); if (!u) return;
+      manageId = id; draftRole = u.role; draftUnits = [...(u.units || [])]; umSearch = ''; umFilter = 'all';
+      renderUserModal(); openOverlay('user-manage-overlay');
+    }
+    function renderUserModal() {
+      const s = getState(); const u = s.users.find(x => x.id === manageId);
+      document.getElementById('um-title').textContent = u.name;
+      document.getElementById('um-status').innerHTML = statusPill(u.status);
+      const previewUser = { ...u, role: draftRole, units: draftUnits };
+
+      document.getElementById('um-body').innerHTML = `
+        <!-- Plain-English Access Summary ("What can this person do?") -->
+        <div class="access-summary-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px;">
+            <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:var(--type-suborg-accent);">What can ${u.name.split(' ')[0]} do?</strong>
+            <a href="hierarchy.html?whereKind=user&whereId=${u.id}&whereLabel=${encodeURIComponent(u.name)}" class="btn btn-ghost btn-xs">Highlight on Tree &rarr;</a>
+          </div>
+          <div style="font-size:13px; color:var(--text-primary);">${summarizeUserAccess(s, previewUser)}</div>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:12px;">
+          <div class="form-group" style="margin:0;"><label class="form-label">Email &amp; ID</label><input class="form-input" value="${u.email} (${u.empId})" disabled /></div>
+          <div class="form-group" style="margin:0;"><label class="form-label">Role</label><select class="form-select" onchange="draftRole=this.value; renderUserModal()">${s.roles.map(r => `<option ${draftRole === r.name ? 'selected' : ''}>${r.name}</option>`).join('')}</select></div>
+        </div>
+
+        <div class="form-label">Unit Access — Hierarchy Tree Picker (${draftUnits.length} selected)</div>
+        <div class="picker-box">
+          <div class="picker-bar">
+            <div class="search-box" style="max-width:220px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${umSearch}" placeholder="Filter hierarchy..." oninput="umSearch=this.value; renderUserModal()" /></div>
+            <div class="segmented"><button type="button" class="${umFilter === 'all' ? 'active' : ''}" onclick="umFilter='all'; renderUserModal()">Tree</button><button type="button" class="${umFilter === 'selected' ? 'active' : ''}" onclick="umFilter='selected'; renderUserModal()">Selected (${draftUnits.length})</button></div>
+          </div>
+          <div class="picker-list" style="max-height:220px;">
+            ${buildTreePickerHtml(s, draftUnits, umSearch, umFilter, 'toggleUMUnit', 'um')}
+          </div>
+        </div>
+      `;
+      document.getElementById('um-footer').innerHTML = `
+        <button class="btn ${u.status === 'Active' ? 'btn-danger' : 'btn-secondary'}" type="button" onclick="toggleUStatus()">${u.status === 'Active' ? 'Suspend' : 'Reactivate'}</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('user-manage-overlay')">Cancel</button>
+          <button class="btn btn-primary" type="button" onclick="saveUM()">Save Changes</button>
+        </div>
+      `;
+    }
+    function toggleUMUnit(uid) { const i = draftUnits.indexOf(uid); if (i >= 0) draftUnits.splice(i, 1); else draftUnits.push(uid); renderUserModal(); }
+    function saveUM() {
+      const s = getState(); const u = s.users.find(x => x.id === manageId);
+      u.role = draftRole; u.units = [...draftUnits];
+      s.units.forEach(x => { x.directUsers = (x.directUsers || []).filter(id => id !== u.id); if (draftUnits.includes(x.id)) x.directUsers.push(u.id); });
+      saveState(s); closeOverlay('user-manage-overlay'); showToast('User access updated'); renderUsers();
+    }
+    function toggleUStatus() {
+      const s = getState(); const u = s.users.find(x => x.id === manageId);
+      u.status = u.status === 'Active' ? 'Suspended' : 'Active'; saveState(s);
+      showToast(`${u.name}: ${u.status}`); renderUserModal(); renderUsers();
+    }
+
+    function openAddUserWizard() {
+      const s = getState();
+      wiz = { step: 1, name: '', empId: 'EMP-' + Math.floor(1100 + Math.random() * 800), email: '', role: s.roles[2]?.name || 'Quality Admin', units: [], uSearch: '' };
+      renderWiz(); openOverlay('add-user-overlay');
+    }
+    function renderWiz() {
+      const s = getState();
+      document.getElementById('au-steps').innerHTML = `
+        <div class="w-step ${wiz.step === 1 ? 'active' : 'done'}"><span class="w-num">${wiz.step > 1 ? '&#10003;' : '1'}</span><span>Profile &amp; Role</span></div>
+        <div class="w-sep"></div>
+        <div class="w-step ${wiz.step === 2 ? 'active' : ''}"><span class="w-num">2</span><span>Tree Access</span></div>
+      `;
+      if (wiz.step === 1) {
+        document.getElementById('au-body').innerHTML = `
+          <div class="form-row-2">
+            <div class="form-group"><label class="form-label">Full Name<span class="req">*</span></label><input class="form-input" value="${wiz.name}" oninput="wiz.name=this.value" placeholder="e.g. Ruwan Silva" /></div>
+            <div class="form-group"><label class="form-label">Employee ID</label><input class="form-input mono-id" value="${wiz.empId}" oninput="wiz.empId=this.value" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label class="form-label">Email<span class="req">*</span></label><input class="form-input" type="email" value="${wiz.email}" oninput="wiz.email=this.value" placeholder="name@company.com" /></div>
+            <div class="form-group"><label class="form-label">Role<span class="req">*</span></label><select class="form-select" onchange="wiz.role=this.value">${s.roles.map(r => `<option ${wiz.role === r.name ? 'selected' : ''}>${r.name}</option>`).join('')}</select></div>
+          </div>
+        `;
+        document.getElementById('au-footer').innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="closeOverlay('add-user-overlay')">Cancel</button>
+          <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="if(!wiz.name.trim()||!wiz.email.trim()){showToast('Enter name & email');return;} wiz.step=2; renderWiz();">Next: Tree Access &rarr;</button></div>
+        `;
+      } else {
+        document.getElementById('au-body').innerHTML = `
+          <div class="access-summary-box">
+            <div style="font-size:12.5px; color:var(--text-primary);">${summarizeUserAccess(s, { name: wiz.name, role: wiz.role, status: 'Active', units: wiz.units })}</div>
+          </div>
+          <div class="picker-box">
+            <div class="picker-bar">
+              <div class="search-box" style="max-width:220px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input value="${wiz.uSearch}" placeholder="Filter hierarchy..." oninput="wiz.uSearch=this.value; renderWiz()" /></div>
+              <span class="tag tabular-nums">${wiz.units.length} selected</span>
+            </div>
+            <div class="picker-list" style="max-height:220px;">
+              ${buildTreePickerHtml(s, wiz.units, wiz.uSearch, 'all', 'toggleWizUnit', 'wiz')}
+            </div>
+          </div>
+        `;
+        document.getElementById('au-footer').innerHTML = `
+          <button class="btn btn-secondary" type="button" onclick="wiz.step=1; renderWiz()">&larr; Back</button>
+          <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="commitNewUser()">Create User</button></div>
+        `;
+      }
+    }
+    function toggleWizUnit(uid) { const i = wiz.units.indexOf(uid); if (i >= 0) wiz.units.splice(i, 1); else wiz.units.push(uid); renderWiz(); }
+    function commitNewUser() {
+      const s = getState(); const id = 'u-' + Date.now();
+      s.users.unshift({ id, name: wiz.name.trim(), email: wiz.email.trim(), empId: wiz.empId.trim(), role: wiz.role, status: 'Active', units: [...wiz.units] });
+      wiz.units.forEach(uid => { const u = getUnitById(s, uid); if (u && !u.directUsers.includes(id)) u.directUsers.push(id); });
+      saveState(s); closeOverlay('add-user-overlay'); showToast(`Created "${wiz.name}"`); renderUsers();
+    }
+
+    populateRoles();
+    renderUsers();
+    const _up = new URLSearchParams(window.location.search);
+    if (_up.get('action') === 'add') openAddUserWizard();
+    if (_up.get('user')) openUserModal(_up.get('user'));
+  </script>
+</body>
+
+</html>

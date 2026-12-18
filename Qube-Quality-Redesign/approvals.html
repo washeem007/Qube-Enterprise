@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try{if(localStorage.getItem('qube_theme_v1')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';document.documentElement.style.background='#111720';}}catch(e){}</script>
+  <title>Test Approvals — Qube Quality</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .ap-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ap-card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-top: 10px; border-top: 1px solid var(--border); margin-top: auto;
+    }
+
+    /* Clean Review Workspace Inside Pop-Up Modal */
+    .rv-ctx-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 14px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border);
+      margin-bottom: 14px; font-size: 12.5px; color: var(--text-secondary);
+    }
+    .rv-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .rv-test-card {
+      border: 1px solid var(--border); border-radius: 11px; background: var(--bg-surface);
+      margin-bottom: 10px; overflow: hidden; transition: border-color 0.14s, background 0.14s;
+    }
+    .rv-test-card.has-oos { border-left: 3.5px solid #EF4444; }
+    .rv-test-card.checked { border-color: #A7F3D0; background: #FAFFFD; }
+    .rv-test-card.checked.has-oos { border-left-color: #10B981; }
+
+    .rv-test-head {
+      padding: 13px 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+    }
+    .rv-check-wrap {
+      display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1;
+    }
+    .rv-checkbox {
+      width: 20px; height: 20px; margin-top: 2px; border-radius: 5px;
+      accent-color: #059669; cursor: pointer; flex-shrink: 0;
+    }
+    .rv-summary-line {
+      font-size: 12.5px; color: var(--text-secondary); margin-top: 4px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Exception Callout inside Review Summary (Shows ONLY OOS immediately) */
+    .rv-oos-strip {
+      margin: 0 16px 12px 48px; border: 1px solid #FECACA; border-radius: 9px;
+      background: #FFFDFD; overflow: hidden;
+    }
+    .rv-oos-row {
+      padding: 9px 12px; border-bottom: 1px solid #FEE2E2;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .rv-oos-row:last-child { border-bottom: none; }
+
+    /* Expandable Full Test Details Table */
+    .rv-full-drawer {
+      display: none; border-top: 1px solid var(--border); background: #FAFBFC;
+      padding: 12px 16px 14px 48px;
+    }
+    .rv-full-drawer.open { display: block; animation: fadePop 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+    .rv-run-block {
+      background: #FFF; border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .rv-run-block:last-child { margin-bottom: 0; }
+    .rv-run-head {
+      padding: 8px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    }
+    .rv-param-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .rv-param-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .rv-param-tbl tr:last-child td { border-bottom: none; }
+    .rv-param-tbl tr.row-oos { background: #FFF8F8; }
+    .rv-decision-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%;
+    }
+    @media (max-width: 720px) {
+      .rv-oos-strip, .rv-full-drawer { margin-left: 12px; padding-left: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="app-main-wrap">
+      <main class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">Test Approvals</h1>
+          <div class="page-actions">
+            <a href="execution.html" class="btn btn-secondary btn-lg">Test Execution &rarr;</a>
+          </div>
+        </div>
+
+        <div class="page-tabs" id="app-tabs">
+          <button class="page-tab active" data-st="Pending approval" onclick="setAppTab('Pending approval')">
+            <span class="tab-dot-live" style="background:#F59E0B;"></span>
+            <span>Pending</span><span class="tab-cnt tabular-nums" id="cnt-p">0</span>
+          </button>
+          <button class="page-tab" data-st="Rejected" onclick="setAppTab('Rejected')">
+            <span>Rejected</span><span class="tab-cnt tabular-nums" id="cnt-r">0</span>
+          </button>
+          <button class="page-tab" data-st="Approved" onclick="setAppTab('Approved')">
+            <span>Approved</span><span class="tab-cnt tabular-nums" id="cnt-a">0</span>
+          </button>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+          <div class="search-box" style="max-width:290px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="ap-search" placeholder="Search test groups or batch..." oninput="renderApprovals()" />
+          </div>
+          <select class="filter-select" id="ap-unit" onchange="renderApprovals()"><option value="all">All units</option></select>
+        </div>
+
+        <!-- Calm Exception-First Triage Cards -->
+        <div id="ap-cards"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Spacious Centered QA Checklist Review Modal -->
+  <div class="overlay" id="review-overlay" onclick="if(event.target===this) closeOverlay('review-overlay')">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+          <h2 class="modal-title" id="rv-title">Review Submission</h2>
+          <span id="rv-status"></span>
+          <span id="rv-oos"></span>
+        </div>
+        <button class="icon-btn" type="button" onclick="closeOverlay('review-overlay')">&times;</button>
+      </div>
+      <div class="modal-body" id="rv-body"></div>
+      <div class="modal-footer" id="rv-footer"></div>
+    </div>
+  </div>
+
+  <script src="../profiles/beverage.js"></script>
+  <script src="../profiles/food.js"></script>
+  <script src="../profiles/pharma.js"></script>
+  <script src="../profiles/index.js"></script>
+  <script src="assets/quality.js"></script>
+  <script>
+    initQualityShell('approvals', [{ label: 'Quality', href: 'index.html' }, { label: 'Test Approvals' }]);
+
+    let apTab = 'Pending approval';
+    let reviewId = null;
+    let rvFilter = 'all'; // 'all' | 'oos'
+    let rvChecked = new Set();
+    let rvExpanded = new Set();
+
+    function initUnits() {
+      const s = getQState(); const el = document.getElementById('ap-unit');
+      el.innerHTML = `<option value="all">All units</option>` + s.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      if (s.unitScope !== 'all') el.value = s.unitScope;
+    }
+
+    function setAppTab(st) {
+      apTab = st;
+      document.querySelectorAll('#app-tabs button').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+      renderApprovals();
+    }
+
+    function renderApprovals() {
+      const s = getQState();
+      const q = (document.getElementById('ap-search').value || '').toLowerCase();
+      const uf = document.getElementById('ap-unit').value;
+      const scoped = s.instances.filter(i => (uf==='all'||i.unitId===uf) && (!q||i.groupName.toLowerCase().includes(q)||(i.batchId||'').toLowerCase().includes(q)));
+
+      document.getElementById('cnt-p').textContent = scoped.filter(i => i.status === 'Pending approval').length;
+      document.getElementById('cnt-r').textContent = scoped.filter(i => i.status === 'Rejected').length;
+      document.getElementById('cnt-a').textContent = scoped.filter(i => i.status === 'Approved').length;
+
+      const list = scoped.filter(i => i.status === apTab);
+      document.getElementById('ap-cards').innerHTML = list.length ? `<div class="vcard-grid">${list.map(i => {
+        const u = getQUnit(s, i.unitId);
+        const sum = getInstanceAuditSummary(s, i);
+        const borderCls = sum.oosCount ? 'vcard-red' : (apTab === 'Approved' ? 'vcard-green' : 'vcard-amber');
+
+        return `
+          <div class="vcard clickable ${borderCls}" onclick="openReview('${i.id}')">
+            <div class="ap-card-head">
+              <div style="min-width:0;">
+                <div style="font-size:15px; font-weight:700; color:var(--text-primary);">${i.groupName}</div>
+                <div class="cell-sub" style="margin-top:3px;">
+                  ${u.name} · ${i.date} · ${i.shift.split(' (')[0]}
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                ${i.batchId ? `<span class="tag mono-id" style="font-size:11.5px;">${i.batchId}</span>` : ''}
+                ${i.selfSubmitted ? `<span class="tag">Self-submitted</span>` : ''}
+              </div>
+            </div>
+
+            <!-- Scalable Spec Health Bar + Expandable OOS-Only Peek -->
+            ${renderHealthStrip(sum, 'ap-oos-' + i.id)}
+
+            <!-- Next Approver Mini-Timeline -->
+            ${renderApprovalMiniTrack(i)}
+
+            <div class="ap-card-foot" onclick="event.stopPropagation()">
+              <span class="cell-sub">
+                <strong>${sum.completedTests}/${sum.testCount}</strong> tests · By <strong>${i.submittedBy || '—'}</strong>${i.submittedAt ? ' · ' + i.submittedAt : ''}
+              </span>
+              <button class="btn ${apTab==='Pending approval' && !i.selfSubmitted ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" onclick="openReview('${i.id}')">
+                ${apTab==='Pending approval' ? 'Review &amp; Sign Off &rarr;' : 'Inspect'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('')}</div>` : `<div class="card" style="padding:40px; text-align:center; color:var(--text-muted);">No items in ${apTab}</div>`;
+    }
+
+    function getInstTestsData(s, inst) {
+      const grp = s.testGroups.find(g => g.id === inst.groupId);
+      const tids = grp ? grp.testIds : Object.keys(inst.executions || {});
+      return tids.map(tid => {
+        const test = s.tests.find(t => t.id === tid);
+        if (!test) return null;
+        const runs = (inst.executions || {})[tid] || [];
+        const oosItems = [];
+        let totalReadings = 0;
+        const keyFacts = [];
+
+        runs.forEach(r => {
+          (test.params || []).forEach(p => {
+            const v = (r.values || {})[p.id];
+            if (p.type === 'Numeric') {
+              const arr = Array.isArray(v) ? v : [v];
+              arr.forEach((item, idx) => {
+                if (item === '' || item == null) return;
+                const n = Number(item);
+                totalReadings++;
+                const low = p.lsl != null && n < p.lsl;
+                const high = p.usl != null && n > p.usl;
+                if (low || high) {
+                  const delta = high ? `+${(n - p.usl).toFixed(1).replace(/\.0$/, '')} ${p.unit} above Max` : `-${(p.lsl - n).toFixed(1).replace(/\.0$/, '')} ${p.unit} below Min`;
+                  oosItems.push({
+                    runNum: r.num, paramName: arr.length > 1 ? `${p.name} (S${idx+1})` : p.name,
+                    type: 'Numeric', value: n, unit: p.unit || '', lsl: p.lsl, usl: p.usl, delta, note: r.note || ''
+                  });
+                }
+              });
+            } else if (isYesNoParam(p) && v) {
+              totalReadings++;
+              if (isYesNoFlagged(v)) {
+                oosItems.push({ runNum: r.num, paramName: p.name, type: 'Yes/No', value: v, unit: '', lsl: null, usl: null, delta: 'Expected Yes (Flagged)', note: r.note || '' });
+              }
+            } else if (p.type === 'Select' && v && keyFacts.length < 1) {
+              keyFacts.push(`${p.name}: ${v}`);
+            }
+          });
+        });
+
+        const latest = runs[0];
+        return { tid, test, runs, oosItems, totalReadings, keyFacts, latest };
+      }).filter(Boolean);
+    }
+
+    function openReview(id) {
+      reviewId = id;
+      rvFilter = 'all';
+      rvChecked = new Set();
+      rvExpanded = new Set();
+      renderReviewModal();
+      openOverlay('review-overlay');
+    }
+
+    function toggleRvCheck(tid) {
+      if (rvChecked.has(tid)) rvChecked.delete(tid); else rvChecked.add(tid);
+      renderReviewModal();
+    }
+
+    function toggleRvExpand(tid) {
+      if (rvExpanded.has(tid)) rvExpanded.delete(tid); else rvExpanded.add(tid);
+      renderReviewModal();
+    }
+
+    function setRvFilter(f) { rvFilter = f; renderReviewModal(); }
+
+    function toggleCheckAll(tids) {
+      if (rvChecked.size === tids.length) rvChecked.clear();
+      else tids.forEach(id => rvChecked.add(id));
+      renderReviewModal();
+    }
+
+    function renderReviewModal() {
+      const s = getQState(); const inst = s.instances.find(x => x.id === reviewId); if (!inst) return;
+      const u = getQUnit(s, inst.unitId);
+      const sum = getInstanceAuditSummary(s, inst);
+      const testsData = getInstTestsData(s, inst);
+      const canAct = inst.status === 'Pending approval' && !inst.selfSubmitted;
+      const oosTestCnt = testsData.filter(d => d.oosItems.length > 0).length;
+
+      document.getElementById('rv-title').textContent = inst.groupName;
+      document.getElementById('rv-status').innerHTML = qStatusPill(inst.status);
+      document.getElementById('rv-oos').innerHTML = sum.oosCount
+        ? `<span class="pill pill-danger tabular-nums"><span class="pill-dot"></span>${sum.oosCount} Flagged</span>`
+        : `<span class="pill pill-active">All ${sum.totalReadings} Passed</span>`;
+
+      const shownTests = rvFilter === 'oos' ? testsData.filter(d => d.oosItems.length > 0) : testsData;
+      const allTids = testsData.map(d => d.tid);
+      const allChecked = allTids.length > 0 && rvChecked.size === allTids.length;
+
+      const listHtml = shownTests.map(d => {
+        const isChecked = rvChecked.has(d.tid);
+        const isExp = rvExpanded.has(d.tid);
+        const hasOos = d.oosItems.length > 0;
+        const summaryParts = [];
+        summaryParts.push(`${d.runs.length} ${d.runs.length === 1 ? 'entry' : 'entries'}`);
+        summaryParts.push(`${d.totalReadings} ${d.totalReadings === 1 ? 'check' : 'checks'}`);
+        if (d.latest) summaryParts.push(`Latest ${d.latest.time} by ${d.latest.by}`);
+        if (d.keyFacts.length) summaryParts.push(d.keyFacts[0]);
+
+        // Exception-only strip shown right beneath summary (never hides OOS, never clutters with passing items!)
+        const oosStripHtml = hasOos ? `
+          <div class="rv-oos-strip">
+            ${d.oosItems.map(it => `
+              <div class="rv-oos-row">
+                <div>
+                  <div style="font-size:12.5px; font-weight:700; color:var(--status-danger-text);">${it.paramName} <span style="font-weight:500; color:var(--text-muted);">(Entry #${it.runNum})</span></div>
+                  <div class="cell-sub">${it.delta}${it.note ? ' · Note: ' + it.note : ''}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  ${it.type === 'Numeric' ? renderToleranceGauge(it.value, it.lsl, it.usl, it.unit) : ''}
+                  <span class="pill pill-danger tabular-nums" style="font-weight:700;">${it.value}${it.unit ? ' ' + it.unit : ''}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        // Full Test Expandable Detail Drawer
+        const fullDrawerHtml = `
+          <div class="rv-full-drawer ${isExp ? 'open' : ''}">
+            ${d.runs.length ? d.runs.map(r => `
+              <div class="rv-run-block">
+                <div class="rv-run-head">
+                  <span>Entry #${r.num} · ${r.status}</span>
+                  <span>${r.time} · ${r.by}</span>
+                </div>
+                <table class="rv-param-tbl">
+                  <tbody>
+                    ${(d.test.params || []).map(p => {
+                      const v = (r.values || {})[p.id];
+                      if (p.type === 'Numeric') {
+                        const arr = Array.isArray(v) ? v : [v];
+                        return arr.map((item, idx) => {
+                          if (item === '' || item == null) return '';
+                          const n = Number(item);
+                          const oos = (p.lsl != null && n < p.lsl) || (p.usl != null && n > p.usl);
+                          return `
+                            <tr class="${oos ? 'row-oos' : ''}">
+                              <td style="font-weight:600; width:34%;">${arr.length > 1 ? p.name + ' (S' + (idx+1) + ')' : p.name}</td>
+                              <td style="width:36%;">${renderToleranceGauge(n, p.lsl, p.usl, p.unit)}</td>
+                              <td class="tabular-nums" style="font-weight:700; text-align:right; color:${oos ? 'var(--status-danger-text)' : 'var(--text-primary)'};">${n} ${p.unit}</td>
+                              <td style="width:76px; text-align:right;">
+                                ${oos ? `<span class="pill pill-danger">Flagged</span>` : `<span style="color:var(--status-active-text); font-weight:600; font-size:12px;">&#10003; OK</span>`}
+                              </td>
+                            </tr>
+                          `;
+                        }).join('');
+                      }
+                      if (isYesNoParam(p)) {
+                        const neg = isYesNoFlagged(v);
+                        return `
+                          <tr class="${neg ? 'row-oos' : ''}">
+                            <td style="font-weight:600;">${p.name}</td>
+                            <td class="cell-sub">Yes/No check</td>
+                            <td style="font-weight:700; text-align:right; color:${neg ? 'var(--status-danger-text)' : 'var(--status-active-text)'};">${v || '—'}</td>
+                            <td style="text-align:right;">${neg ? `<span class="pill pill-danger">Flagged</span>` : (v ? `<span style="color:var(--status-active-text); font-weight:600; font-size:12px;">&#10003; OK</span>` : '')}</td>
+                          </tr>
+                        `;
+                      }
+                      if (p.type === 'Image' || p.type === 'Image / File') {
+                        return `<tr><td style="font-weight:600;">${p.name}</td><td class="cell-sub">Image</td><td style="font-weight:600; text-align:right;">${v || 'No image'}</td><td></td></tr>`;
+                      }
+                      if (p.type === 'Select') {
+                        return `<tr><td style="font-weight:600;">${p.name}</td><td class="cell-sub">Selection</td><td style="font-weight:600; text-align:right;">${v || '—'}</td><td></td></tr>`;
+                      }
+                      if (p.mode === 'Multi-Text') {
+                        const notes = (Array.isArray(v) ? v : [v]).filter(Boolean);
+                        if (!notes.length) return '';
+                        return `<tr><td style="font-weight:600;">${p.name}</td><td colspan="3" style="color:var(--text-secondary);">${notes.join(' · ')}</td></tr>`;
+                      }
+                      return '';
+                    }).join('')}
+                  </tbody>
+                </table>
+                ${r.note ? `<div style="padding:8px 12px; border-top:1px solid var(--border); font-size:12px; color:var(--text-secondary); background:var(--bg-surface);">Note: <strong>${r.note}</strong></div>` : ''}
+              </div>
+            `).join('') : `<div class="cell-sub">No entries recorded for this test.</div>`}
+          </div>
+        `;
+
+        return `
+          <div class="rv-test-card ${hasOos ? 'has-oos' : ''} ${isChecked ? 'checked' : ''}">
+            <div class="rv-test-head">
+              <div class="rv-check-wrap">
+                ${canAct
+                  ? `<input type="checkbox" class="rv-checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRvCheck('${d.tid}')" aria-label="Verify ${d.test.name}" />`
+                  : `<span style="width:20px; height:20px; margin-top:2px; border-radius:50%; background:#ECFDF5; color:#059669; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0;">&#10003;</span>`}
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:14.5px;">${d.test.name}</strong>
+                    ${hasOos
+                      ? `<span class="pill pill-danger tabular-nums"><span class="pill-dot"></span>${d.oosItems.length} Flagged</span>`
+                      : `<span class="pill pill-active"><span class="pill-dot"></span>Passed</span>`}
+                    ${isChecked ? `<span style="font-size:11.5px; font-weight:700; color:var(--status-active-text);">&#10003; Verified</span>` : ''}
+                  </div>
+                  <div class="rv-summary-line">${summaryParts.join(' &middot; ')}</div>
+                </div>
+              </div>
+              <button type="button" class="reveal-btn ${isExp ? 'open' : ''}" onclick="toggleRvExpand('${d.tid}')">
+                <span class="caret">&#9656;</span><span>${isExp ? 'Hide Test' : 'Full Test'}</span>
+              </button>
+            </div>
+            ${oosStripHtml}
+            ${fullDrawerHtml}
+          </div>
+        `;
+      }).join('') || `<div class="card" style="padding:26px; text-align:center; color:var(--text-muted);">No flagged tests in this submission.</div>`;
+
+      const savedNote = document.getElementById('rv-note')?.value || '';
+      const chain = getApprovalChain(inst);
+      const curIdx = chain.findIndex(st => st.state === 'current');
+      const nextUpcoming = curIdx >= 0 ? chain.slice(curIdx + 1).find(st => st.stage <= 3) : null;
+
+      const timelineHtml = `
+        <div class="ap-timeline-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:12.5px; color:var(--text-primary); display:inline-flex; align-items:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Approval Timeline
+            </strong>
+            ${curIdx >= 0
+              ? `<span class="pill pill-draft">Next: <strong>${chain[curIdx].actor}</strong> (${chain[curIdx].role})</span>`
+              : (inst.status === 'Approved' ? `<span class="pill pill-active">Completed · Released to Reports</span>` : `<span class="pill pill-danger">Returned for Re-check</span>`)}
+          </div>
+          <div class="ap-tl-steps">
+            ${chain.map(st => {
+              const badge = st.state === 'done' ? '<span style="color:var(--status-active-text); font-weight:700;">&#10003; Done</span>'
+                : st.state === 'current' ? '<span style="color:var(--status-draft-text); font-weight:700;">&#9679; Active Now</span>'
+                : st.state === 'rejected' ? '<span style="color:var(--status-danger-text); font-weight:700;">&#10005; Rejected</span>'
+                : '<span style="color:var(--text-muted); font-weight:600;">&#9675; Up Next</span>';
+              return `
+                <div class="ap-tl-step ${st.state}">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:4px;">
+                    <span class="ap-tl-role">Stage ${st.stage}</span>
+                    <span style="font-size:11px;">${badge}</span>
+                  </div>
+                  <div class="ap-tl-name">${st.role}</div>
+                  <div class="ap-tl-meta"><strong>${st.actor}</strong> · ${st.meta}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('rv-body').innerHTML = `
+        <div class="rv-ctx-bar">
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <span>Unit: <strong>${u.name}</strong></span>
+            <span>Shift: <strong>${inst.shift.split(' (')[0]}</strong> (${inst.date})</span>
+            <span>Batch: <strong class="mono-id" style="font-size:12.5px;">${inst.batchId || '—'}</strong></span>
+            <span>Submitted by: <strong>${inst.submittedBy || '—'}</strong></span>
+          </div>
+          <span class="tabular-nums" style="font-weight:700; color:${sum.oosCount ? 'var(--status-danger-text)' : 'var(--status-active-text)'};">${sum.okCount}/${sum.totalReadings} passed (${sum.passPct}%)</span>
+        </div>
+
+        ${timelineHtml}
+
+        ${inst.selfSubmitted && inst.status === 'Pending approval' ? `<div class="warn-box" style="margin-bottom:12px;">Self-submitted — waiting for peer sign-off from <strong>${getQActors().approver}</strong>.</div>` : ''}
+
+        <div class="rv-controls">
+          <div class="segmented">
+            <button type="button" class="${rvFilter==='all'?'active':''}" onclick="setRvFilter('all')">All Tests (${testsData.length})</button>
+            <button type="button" class="${rvFilter==='oos'?'active':''}" onclick="setRvFilter('oos')">Flagged Only (${oosTestCnt})</button>
+          </div>
+          ${canAct ? `
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="cell-sub tabular-nums"><strong>${rvChecked.size}</strong> of <strong>${allTids.length}</strong> verified</span>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="toggleCheckAll(${JSON.stringify(allTids).replace(/"/g, '&quot;')})">
+                ${allChecked ? 'Uncheck All' : '&#10003; Check All Tests'}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+
+        ${listHtml}
+      `;
+
+      const approveLabel = nextUpcoming
+        ? `&#10003; Approve &amp; Forward to ${nextUpcoming.actor.split(' ')[0]}`
+        : (allChecked ? `&#10003; Final Sign-Off (${allTids.length})` : `&#10003; Approve All &amp; Release`);
+
+      document.getElementById('rv-footer').innerHTML = canAct ? `
+        <div class="rv-decision-bar">
+          <input class="form-input" id="rv-note" value="${savedNote.replace(/"/g, '&quot;')}" style="max-width:340px; flex:1;" placeholder="Reviewer note (required if rejecting)" />
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-danger" type="button" onclick="decide('Rejected')">Reject</button>
+            ${nextUpcoming ? `<button class="btn btn-secondary" type="button" onclick="decide('ApproveFinal')">Final Sign-Off Now</button>` : ''}
+            <button class="btn btn-success btn-lg" type="button" onclick="decide('Approved')">${approveLabel}</button>
+          </div>
+        </div>
+      ` : `
+        <span class="cell-sub">${inst.reviewerNote ? 'Decision note: ' + inst.reviewerNote : ''}</span>
+        <div class="modal-footer-right"><button class="btn btn-primary" type="button" onclick="closeOverlay('review-overlay')">Close</button></div>
+      `;
+    }
+
+    function decide(st) {
+      const note = (document.getElementById('rv-note')?.value || '').trim();
+      if (st === 'Rejected' && !note) { showToast('Enter rejection reason before rejecting'); document.getElementById('rv-note')?.focus(); return; }
+      const s = getQState(); const inst = s.instances.find(x => x.id === reviewId);
+      const chain = getApprovalChain(inst).map(x => ({ ...x }));
+      const curIdx = chain.findIndex(x => x.state === 'current');
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      if (st === 'Rejected') {
+        inst.status = 'Rejected'; inst.reviewerNote = note; inst.rejectedAtMs = Date.now();
+        if (curIdx >= 0) { chain[curIdx].state = 'rejected'; chain[curIdx].meta = note; }
+        inst.approvalChain = chain;
+        saveQState(s); closeOverlay('review-overlay'); showToast('Returned for re-check'); renderApprovals();
+        return;
+      }
+
+      if (st === 'Approved' && curIdx >= 0 && chain[curIdx + 1] && chain[curIdx + 1].stage <= 3) {
+        chain[curIdx].state = 'done'; chain[curIdx].meta = `Signed ${nowStr}`;
+        chain[curIdx + 1].state = 'current'; chain[curIdx + 1].meta = 'Waiting for sign-off';
+        inst.approvalChain = chain;
+        inst.reviewerNote = note || `Stage ${chain[curIdx].stage} approved`;
+        saveQState(s);
+        showToast(`Stage ${chain[curIdx].stage} signed — forwarded to ${chain[curIdx + 1].actor}`);
+        renderReviewModal(); renderApprovals();
+        return;
+      }
+
+      // Final Sign-Off & Certificate Release
+      chain.forEach(x => { x.state = 'done'; if (x.stage === 4) x.meta = `Released ${nowStr}`; else if (x.meta.startsWith('Waiting') || x.meta.startsWith('Next')) x.meta = `Signed ${nowStr}`; });
+      inst.approvalChain = chain;
+      inst.status = 'Approved';
+      inst.approvedAtMs = Date.now();
+      inst.reviewerNote = note || 'All stages signed off';
+      saveQState(s); closeOverlay('review-overlay'); showToast('Approved & compliance report released'); renderApprovals();
+    }
+
+    initUnits(); renderApprovals();
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get('inst')) openReview(qp.get('inst'));
+  </script>
+</body>
+</html>
